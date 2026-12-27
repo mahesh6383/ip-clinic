@@ -1,0 +1,267 @@
+import 'dart:convert';
+import 'dart:io';
+
+/// The three privacy modes, always visible in the UI.
+enum PrivacyMode {
+  localOnly(
+    label: 'Local only',
+    shortLabel: 'Local',
+    description: 'No network requests at all. Everything stays on this device.',
+  ),
+  search(
+    label: 'Search',
+    shortLabel: 'Search',
+    description:
+        'Only short keywords and DOIs leave the device, shown for editing before first send.',
+  ),
+  cloudAssist(
+    label: 'Cloud assist',
+    shortLabel: 'Cloud',
+    description:
+        'Opt-in per request. Exact text and provider are shown and require confirmation.',
+  );
+
+  const PrivacyMode({
+    required this.label,
+    required this.shortLabel,
+    required this.description,
+  });
+
+  final String label;
+  final String shortLabel;
+  final String description;
+}
+
+/// Purpose classification for every outbound network request.
+enum EgressPurpose {
+  modelDownload,
+  signedPublicConfig,
+  keywordSearch,
+  doiLookup,
+  cloudAssist,
+}
+
+/// A readable audit entry recorded by [EgressGate].
+class EgressLogEntry {
+  const EgressLogEntry({
+    required this.id,
+    required this.timestamp,
+    required this.mode,
+    required this.purpose,
+    required this.uri,
+    required this.payloadPreview,
+    required this.allowed,
+    required this.reason,
+  });
+
+  final String id;
+  final DateTime timestamp;
+  final PrivacyMode mode;
+  final EgressPurpose purpose;
+  final String uri;
+  final String payloadPreview;
+  final bool allowed;
+  final String reason;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'timestamp': timestamp.toIso8601String(),
+        'mode': mode.name,
+        'purpose': purpose.name,
+        'uri': uri,
+        'payloadPreview': payloadPreview,
+        'allowed': allowed,
+        'reason': reason,
+      };
+
+  factory EgressLogEntry.fromJson(Map<String, dynamic> json) => EgressLogEntry(
+        id: json['id'] as String? ?? '',
+        timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ??
+            DateTime.fromMillisecondsSinceEpoch(0),
+        mode: PrivacyMode.values.firstWhere(
+          (m) => m.name == json['mode'],
+          orElse: () => PrivacyMode.localOnly,
+        ),
+        purpose: EgressPurpose.values.firstWhere(
+          (p) => p.name == json['purpose'],
+          orElse: () => EgressPurpose.keywordSearch,
+        ),
+        uri: json['uri'] as String? ?? '',
+        payloadPreview: json['payloadPreview'] as String? ?? '',
+        allowed: json['allowed'] as bool? ?? false,
+        reason: json['reason'] as String? ?? '',
+      );
+}
+
+/// Typed outbound request routed strictly through [EgressGate].
+class EgressRequest {
+  const EgressRequest({
+    required this.method,
+    required this.uri,
+    required this.purpose,
+    this.headers = const {},
+    this.body,
+    this.payloadPreview = '',
+    this.userConfirmed = false,
+  });
+
+  final String method;
+  final Uri uri;
+  final EgressPurpose purpose;
+  final Map<String, String> headers;
+  final String? body;
+  final String payloadPreview;
+  final bool userConfirmed;
+}
+
+class EgressResponse {
+  const EgressResponse({
+    required this.statusCode,
+    required this.body,
+    this.headers = const {},
+  });
+
+  final int statusCode;
+  final String body;
+  final Map<String, String> headers;
+}
+
+class EgressBlockedException implements Exception {
+  const EgressBlockedException(this.reason);
+  final String reason;
+
+  @override
+  String toString() => 'EgressBlockedException: $reason';
+}
+
+/// Transport seam so unit tests can verify zero calls are made in Local only.
+abstract interface class EgressTransport {
+  Future<EgressResponse> send(EgressRequest request);
+}
+
+class IoHttpEgressTransport implements EgressTransport {
+  @override
+  Future<EgressResponse> send(EgressRequest request) async {
+    final client = HttpClient();
+    try {
+      final ioReq = await client.openUrl(request.method, request.uri);
+      request.headers.forEach(ioReq.headers.set);
+      if (request.body != null) {
+        ioReq.write(request.body);
+      }
+      final ioRes = await ioReq.close();
+      final body = await ioRes.transform(utf8.decoder).join();
+      final headers = <String, String>{};
+      ioRes.headers.forEach((name, values) {
+        headers[name] = values.join(', ');
+      });
+      return EgressResponse(
+        statusCode: ioRes.statusCode,
+        body: body,
+        headers: headers,
+      );
+    } finally {
+      client.close();
+    }
+  }
+}
+
+/// The single module permitted to open network connections.
+///
+/// Enforces [PrivacyMode] rules strictly and maintains an inspectable log.
+class EgressGate {
+  EgressGate({
+    PrivacyMode initialMode = PrivacyMode.localOnly,
+    EgressTransport? transport,
+    List<EgressLogEntry>? initialLog,
+    this.onLogChanged,
+  })  : mode = initialMode,
+        _transport = transport ?? IoHttpEgressTransport(),
+        _log = List<EgressLogEntry>.from(initialLog ?? const []);
+
+  PrivacyMode mode;
+  final EgressTransport _transport;
+  final List<EgressLogEntry> _log;
+  final void Function(List<EgressLogEntry> log)? onLogChanged;
+  int _counter = 0;
+
+  List<EgressLogEntry> get log => List.unmodifiable(_log);
+
+  void clearLog() {
+    _log.clear();
+    onLogChanged?.call(log);
+  }
+
+  Future<EgressResponse> send(EgressRequest request) async {
+    final blockReason = _evaluateBlockReason(request);
+    if (blockReason != null) {
+      _record(request, allowed: false, reason: blockReason);
+      throw EgressBlockedException(blockReason);
+    }
+    _record(request, allowed: true, reason: 'Permitted under ${mode.label}');
+    return _transport.send(request);
+  }
+
+  String? _evaluateBlockReason(EgressRequest request) {
+    // Explicit user-confirmed one-time model or signed public config downloads
+    // are the only documented exceptions allowed in Local only mode.
+    if (request.purpose == EgressPurpose.modelDownload ||
+        request.purpose == EgressPurpose.signedPublicConfig) {
+      if (!request.userConfirmed) {
+        return 'Explicit user confirmation required before downloading.';
+      }
+      return null;
+    }
+
+    switch (mode) {
+      case PrivacyMode.localOnly:
+        return 'Blocked: app is in Local only mode.';
+      case PrivacyMode.search:
+        if (request.purpose == EgressPurpose.keywordSearch ||
+            request.purpose == EgressPurpose.doiLookup) {
+          if (!request.userConfirmed) {
+            return 'Blocked: keywords/DOIs require user review before sending.';
+          }
+          if ((request.body ?? '').length > 500 ||
+              request.payloadPreview.length > 500) {
+            return 'Blocked: Search mode allows only short keywords and DOIs.';
+          }
+          return null;
+        }
+        return 'Blocked: ${request.purpose.name} is not allowed in Search mode.';
+      case PrivacyMode.cloudAssist:
+        if (request.purpose == EgressPurpose.cloudAssist &&
+            !request.userConfirmed) {
+          return 'Blocked: Cloud assist requires per-request confirmation.';
+        }
+        return null;
+    }
+  }
+
+  void _record(
+    EgressRequest request, {
+    required bool allowed,
+    required String reason,
+  }) {
+    _counter += 1;
+    _log.insert(
+      0,
+      EgressLogEntry(
+        id: 'egress_${DateTime.now().millisecondsSinceEpoch}_$_counter',
+        timestamp: DateTime.now(),
+        mode: mode,
+        purpose: request.purpose,
+        uri: request.uri.toString(),
+        payloadPreview: request.payloadPreview.length > 160
+            ? '${request.payloadPreview.substring(0, 160)}...'
+            : request.payloadPreview,
+        allowed: allowed,
+        reason: reason,
+      ),
+    );
+    if (_log.length > 200) {
+      _log.removeRange(200, _log.length);
+    }
+    onLogChanged?.call(log);
+  }
+}

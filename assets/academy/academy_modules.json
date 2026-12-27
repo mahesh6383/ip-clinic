@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "review_status": "needs expert review",
+  "modules": [
+    {
+      "id": "ip_basics",
+      "title": "1. IP Basics & Types",
+      "status": "needs expert review",
+      "summary": "Overview of patents, copyrights, designs, trademarks, and trade secrets.",
+      "content": [
+        "Intellectual property (IP) covers creations of the mind: inventions, software code, visual designs, brands, and confidential know-how.",
+        "Patents protect technical inventions (how something works). Copyright protects original expression (code, reports, art). Industrial designs protect visual shape/appearance. Trademarks protect names and logos. Trade secrets protect confidential recipes or methods you keep private.",
+        "Choosing the right mix matters: publishing code or a paper too early can affect patent options while keeping copyright intact."
+      ],
+      "quiz": [
+        {
+          "question": "Which IP type primarily protects the visual appearance of a product?",
+          "options": ["Trademark", "Industrial design", "Trade secret"],
+          "answerIndex": 1
+        }
+      ]
+    },
+    {
+      "id": "is_it_patentable",
+      "title": "2. Is It Patentable?",
+      "status": "needs expert review",
+      "summary": "Core criteria (novelty, inventive step, industrial use) and Section 3 exclusions.",
+      "content": [
+        "In general, a patent requires an invention to be new (novel), non-obvious (inventive step), and capable of industrial application.",
+        "Under Section 3 of India's Patents Act, 1970, certain things are excluded — for example, abstract theories, mere rearrangements of known devices, medical treatment methods, plants/animals, traditional knowledge, and software/algorithms per se.",
+        "For software or AI ideas, focusing on a concrete technical effect or hardware/system interaction is important to review with an IP expert."
+      ],
+      "quiz": [
+        {
+          "question": "Which section of India's Patents Act, 1970 lists non-patentable subject matter?",
+          "options": ["Section 3", "Section 42", "Section 108"],
+          "answerIndex": 0
+        }
+      ]
+    },
+    {
+      "id": "prior_art_search",
+      "title": "3. Prior-Art Search",
+      "status": "needs expert review",
+      "summary": "How to break an idea into concepts, synonyms, and search patent/academic databases.",
+      "content": [
+        "Prior art is any public disclosure anywhere in the world before your filing date — patents, papers, theses, videos, blogs, or GitHub repos.",
+        "Start by splitting your idea into 3–4 technical concepts with synonyms, then combine them with AND/OR Boolean queries.",
+        "Useful free databases: Google Patents, The Lens, Espacenet, Indian Patent Search (IP India), and OpenAlex for academic papers."
+      ],
+      "quiz": [
+        {
+          "question": "Can a public YouTube demo or open-source repo count as prior art?",
+          "options": ["No, only granted patents count", "Yes, public disclosures can count"],
+          "answerIndex": 1
+        }
+      ]
+    },
+    {
+      "id": "protecting_novelty",
+      "title": "4. Protecting Novelty",
+      "status": "needs expert review",
+      "summary": "Avoiding accidental public disclosure before speaking with an IP office.",
+      "content": [
+        "Before presenting a poster, uploading a preprint, posting source code publicly, or pitching details at a competition, check whether you need to protect novelty first.",
+        "Keep dated lab notebooks, prototype logs, and records of who contributed what.",
+        "Use NDAs (non-disclosure agreements) when discussing unpublished technical details with external partners, and check your university's IP policy early."
+      ],
+      "quiz": [
+        {
+          "question": "What should you do before posting full technical details of a potentially patentable idea publicly?",
+          "options": ["Nothing, it is automatically patented", "Check with an IP office or professional first"],
+          "answerIndex": 1
+        }
+      ]
+    },
+    {
+      "id": "indian_filing_journey",
+      "title": "5. The Indian Filing Journey",
+      "status": "needs expert review",
+      "summary": "High-level stages: provisional vs. complete filing, publication, examination, grant.",
+      "content": [
+        "Innovators often start with a provisional specification (to secure a priority date while completing experiments) followed by a complete specification within 12 months.",
+        "Typical steps include filing, publication, Request for Examination (RFE), responding to the First Examination Report (FER), and potential grant.",
+        "Fees, timelines, and campus/startup concessions change over time — always verify current rules on the official IP India website or with a registered patent agent."
+      ],
+      "quiz": [
+        {
+          "question": "How long do you generally have to follow a provisional filing with a complete specification in India?",
+          "options": ["3 months", "12 months", "5 years"],
+          "answerIndex": 1
+        }
+      ]
+    },
+    {
+      "id": "inventors_teams_ai",
+      "title": "6. Inventors, Teams & AI Tools",
+      "status": "needs expert review",
+      "summary": "Tracking co-inventors, licences, coursework/funding obligations, and AI use.",
+      "content": [
+        "An inventor is someone who makes an intellectual contribution to the inventive concept — not merely someone who runs routine instructions or lends funding.",
+        "Track coursework links, scholarships, external sponsors, open-source software licences, and dataset licences before filing.",
+        "Be transparent about any AI tools used during drafting or coding, and never paste confidential unpublished inventions into public cloud AI tools without permission."
+      ],
+      "quiz": [
+        {
+          "question": "Who should generally be listed in your intake sheet's licence section?",
+          "options": ["Only paid software", "All third-party software, datasets, and open-source components used"],
+          "answerIndex": 1
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    { "term": "Prior art", "definition": "Any publicly available information predating a filing date that may relate to an invention." },
+    { "term": "Provisional specification", "definition": "An initial filing describing the core idea to establish an early priority date." },
+    { "term": "Section 3", "definition": "Section of India's Patents Act, 1970 describing categories not treated as patentable inventions." },
+    { "term": "Technical effect", "definition": "A concrete, observable technical improvement produced by a solution." },
+    { "term": "Freedom to Operate (FTO)", "definition": "Checking whether using or selling a product could conflict with existing active patents." },
+    { "term": "NDA", "definition": "Non-Disclosure Agreement used to keep shared technical details confidential." },
+    { "term": "IPC / CPC", "definition": "International and Cooperative Patent Classification codes used to group inventions by topic." }
+  ]
+}

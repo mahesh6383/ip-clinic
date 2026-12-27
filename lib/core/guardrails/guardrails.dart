@@ -1,0 +1,323 @@
+import 'dart:convert';
+
+import '../llm/llm_engine.dart';
+
+/// Mandatory disclaimer appended to every report and intake sheet.
+const String kMandatoryDisclaimer =
+    'Research support only. This is not legal advice, and not a novelty, '
+    'patentability, or freedom-to-operate opinion. Verify all legal, technical, '
+    'and prior-art points with a qualified IP professional.';
+
+/// Canonical Section 3 checklist clauses (Patents Act, 1970 — paraphrased).
+const List<({String clause, String label})> kSection3Clauses = [
+  (clause: '3(a)', label: 'Frivolous or against natural laws'),
+  (clause: '3(b)', label: 'Public order, morality, health or environment'),
+  (clause: '3(c)', label: 'Mere discovery or abstract theory'),
+  (
+    clause: '3(d)',
+    label: 'New form or use of known substance without enhanced efficacy'
+  ),
+  (clause: '3(e)', label: 'Mere admixture'),
+  (clause: '3(f)', label: 'Mere rearrangement of known devices'),
+  (clause: '3(h)', label: 'Agriculture or horticulture method'),
+  (clause: '3(i)', label: 'Medical or surgical treatment method'),
+  (clause: '3(j)', label: 'Plants, animals, seeds, biological processes'),
+  (clause: '3(k)', label: 'Maths, business method, software per se, algorithm'),
+  (clause: '3(m)', label: 'Mental act or game scheme'),
+  (clause: '3(p)', label: 'Traditional knowledge'),
+];
+
+class GuardrailResult {
+  const GuardrailResult({
+    required this.data,
+    required this.warnings,
+    required this.retried,
+    required this.metrics,
+  });
+
+  final Map<String, dynamic> data;
+  final List<String> warnings;
+  final bool retried;
+  final LlmMetrics metrics;
+}
+
+class Guardrails {
+  static final RegExp _jsonFencePattern = RegExp(
+    r'```(?:json)?\s*([\s\S]*?)\s*```',
+    caseSensitive: false,
+  );
+
+  /// Removes currency amounts, percentages, and market-size phrases not present
+  /// in [userInputText]. Preserves legal clauses (e.g. `3(k)`), SDG numbers, and dates.
+  static final RegExp _moneyPattern = RegExp(
+    r'(?:USD|INR|EUR|GBP|Rs\.?|₹|\$|€|£)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|b|bn|mn|cr|crore|lakh|million|billion|trillion))?',
+    caseSensitive: false,
+  );
+  static final RegExp _percentPattern = RegExp(
+    r'\b\d+(?:\.\d+)?\s?%',
+  );
+  static final RegExp _marketSizePattern = RegExp(
+    r'\b\d+(?:\.\d+)?\s?(?:million|billion|trillion|crore|lakh)\s+(?:users|customers|market|tam|sam|som|dollars|rupees)\b',
+    caseSensitive: false,
+  );
+
+  /// Extracts a JSON object from raw model text (handles markdown code fences
+  /// and surrounding prose from smaller on-device models).
+  static Map<String, dynamic>? extractJsonObject(String rawText) {
+    final trimmed = rawText.trim();
+    if (trimmed.isEmpty) return null;
+
+    final fenceMatch = _jsonFencePattern.firstMatch(trimmed);
+    final candidate = fenceMatch != null ? fenceMatch.group(1)!.trim() : trimmed;
+
+    final parsed = _tryDecodeObject(candidate);
+    if (parsed != null) return parsed;
+
+    final firstBrace = candidate.indexOf('{');
+    final lastBrace = candidate.lastIndexOf('}');
+    if (firstBrace != -1 && lastBrace > firstBrace) {
+      return _tryDecodeObject(candidate.substring(firstBrace, lastBrace + 1));
+    }
+    return null;
+  }
+
+  static Map<String, dynamic>? _tryDecodeObject(String text) {
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, dynamic>) return decoded;
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  /// Validates required keys exist and applies figure scrubbing, citation
+  /// filtering, and Section 3 defaults.
+  static List<String> sanitizeStageOutput({
+    required String stageId,
+    required Map<String, dynamic> data,
+    required String userInputText,
+    required List<String> allowedReferences,
+    required List<String> requiredKeys,
+  }) {
+    final warnings = <String>[];
+
+    for (final key in requiredKeys) {
+      if (!data.containsKey(key)) {
+        warnings.add('Missing required field "$key".');
+      }
+    }
+
+    // 1. Scrub unsupported money, percentage, and market-size figures.
+    int scrubbedCount = 0;
+    void scrubRecursive(dynamic node, void Function(dynamic) assign) {
+      if (node is String) {
+        final cleaned = _scrubUnsupportedFigures(
+          node,
+          userInputText: userInputText,
+          onScrubbed: () => scrubbedCount += 1,
+        );
+        assign(cleaned);
+      } else if (node is List) {
+        for (var i = 0; i < node.length; i++) {
+          scrubRecursive(node[i], (v) => node[i] = v);
+        }
+      } else if (node is Map<String, dynamic>) {
+        for (final key in node.keys.toList()) {
+          scrubRecursive(node[key], (v) => node[key] = v);
+        }
+      }
+    }
+
+    scrubRecursive(data, (_) {});
+    if (scrubbedCount > 0) {
+      warnings.add(
+        'Removed $scrubbedCount unsupported money, percentage, or market-size figure(s).',
+      );
+    }
+
+    // 2. Model can never invent citations; keep only allowed retrieved/user records.
+    if (stageId == 'literature' && data['closest_papers'] is List) {
+      final allowedLower = allowedReferences.map((e) => e.trim().toLowerCase()).toSet();
+      final rawPapers = data['closest_papers'] as List;
+      final kept = rawPapers.where((item) {
+        final text = item.toString().toLowerCase();
+        return allowedLower.isNotEmpty &&
+            allowedLower.any((ref) => ref.length >= 6 && text.contains(ref));
+      }).toList();
+      if (kept.length != rawPapers.length) {
+        warnings.add(
+          'Removed ${rawPapers.length - kept.length} unverified citation(s) not backed by retrieved records.',
+        );
+      }
+      data['closest_papers'] = kept;
+    }
+
+    // 3. Section 3 items default to "unclear" when missing or invalid.
+    if (stageId == 'risks') {
+      final existing = <String, Map<String, dynamic>>{};
+      final rawList = data['section_3_checklist'];
+      if (rawList is List) {
+        for (final entry in rawList) {
+          if (entry is Map) {
+            final clause = (entry['clause'] ?? '').toString().trim();
+            final statusRaw = (entry['status'] ?? '').toString().trim().toLowerCase();
+            final status = const {'unlikely', 'possible', 'unclear'}.contains(statusRaw)
+                ? statusRaw
+                : 'unclear';
+            existing[clause] = {
+              'clause': clause,
+              'label': (entry['label'] ?? '').toString(),
+              'status': status,
+              'reason': (entry['reason'] ?? 'Not assessed — verify against the Act.').toString(),
+            };
+          }
+        }
+      }
+      final normalized = <Map<String, dynamic>>[];
+      var defaulted = 0;
+      for (final item in kSection3Clauses) {
+        final match = existing[item.clause];
+        if (match != null) {
+          normalized.add({
+            'clause': item.clause,
+            'label': item.label,
+            'status': match['status'],
+            'reason': match['reason'],
+          });
+        } else {
+          defaulted += 1;
+          normalized.add({
+            'clause': item.clause,
+            'label': item.label,
+            'status': 'unclear',
+            'reason': 'Not assessed by the model — defaulted to unclear.',
+          });
+        }
+      }
+      if (defaulted > 0) {
+        warnings.add('Defaulted $defaulted unassessed Section 3 item(s) to "unclear".');
+      }
+      data['section_3_checklist'] = normalized;
+    }
+
+    // 4. Always stamp disclaimer.
+    data['disclaimer'] = kMandatoryDisclaimer;
+    return warnings;
+  }
+
+  static String _scrubUnsupportedFigures(
+    String text, {
+    required String userInputText,
+    required void Function() onScrubbed,
+  }) {
+    final userLower = userInputText.toLowerCase();
+    String replaceIfUnsupported(Match m) {
+      final token = m.group(0)!;
+      if (userLower.contains(token.toLowerCase())) {
+        return token;
+      }
+      onScrubbed();
+      return '[figure removed — not in input]';
+    }
+
+    return text
+        .replaceAllMapped(_moneyPattern, replaceIfUnsupported)
+        .replaceAllMapped(_percentPattern, replaceIfUnsupported)
+        .replaceAllMapped(_marketSizePattern, replaceIfUnsupported);
+  }
+
+  /// Runs an [LlmEngine] call with JSON validation and a single automatic retry.
+  static Future<GuardrailResult> runValidatedStage({
+    required LlmEngine engine,
+    required LlmRequest request,
+    required List<String> requiredKeys,
+    required String userInputText,
+    List<String> allowedReferences = const [],
+  }) async {
+    var retried = false;
+    LlmResponse response = await engine.generate(request);
+    Map<String, dynamic>? parsed = extractJsonObject(response.rawText);
+
+    if (parsed == null || !_hasRequiredKeys(parsed, requiredKeys)) {
+      retried = true;
+      final retryRequest = LlmRequest(
+        stageId: request.stageId,
+        systemPrompt:
+            '${request.systemPrompt}\nIMPORTANT: Previous reply was invalid JSON or missed required keys (${requiredKeys.join(', ')}). Output strictly one valid JSON object only.',
+        userDataPrompt: request.userDataPrompt,
+        maxTokens: request.maxTokens,
+        temperature: 0.1,
+      );
+      response = await engine.generate(retryRequest);
+      parsed = extractJsonObject(response.rawText);
+    }
+
+    if (parsed == null) {
+      throw const FormatException(
+        'Model did not return valid JSON after 1 retry. Stage marked failed.',
+      );
+    }
+
+    final warnings = sanitizeStageOutput(
+      stageId: request.stageId,
+      data: parsed,
+      userInputText: userInputText,
+      allowedReferences: allowedReferences,
+      requiredKeys: requiredKeys,
+    );
+
+    return GuardrailResult(
+      data: parsed,
+      warnings: warnings,
+      retried: retried,
+      metrics: response.metrics,
+    );
+  }
+
+  static bool _hasRequiredKeys(
+    Map<String, dynamic> data,
+    List<String> requiredKeys,
+  ) =>
+      requiredKeys.every(data.containsKey);
+
+  /// Chunks long documents so smaller on-device context windows never overflow.
+  static List<String> chunkDocument(String text, {int maxChunkChars = 2500}) {
+    final cleaned = text.trim();
+    if (cleaned.length <= maxChunkChars) return cleaned.isEmpty ? [] : [cleaned];
+
+    final chunks = <String>[];
+    var start = 0;
+    while (start < cleaned.length) {
+      var end = start + maxChunkChars;
+      if (end >= cleaned.length) {
+        chunks.add(cleaned.substring(start).trim());
+        break;
+      }
+      final breakAt = cleaned.lastIndexOf('\n', end);
+      if (breakAt > start + (maxChunkChars ~/ 2)) {
+        end = breakAt;
+      }
+      chunks.add(cleaned.substring(start, end).trim());
+      start = end;
+    }
+    return chunks.where((c) => c.isNotEmpty).toList();
+  }
+
+  /// Deterministic patent-search URLs built locally from keywords (never model-generated).
+  static Map<String, String> buildPatentSearchLinks(List<String> keywords) {
+    final q = keywords
+        .map((k) => k.trim())
+        .where((k) => k.isNotEmpty)
+        .take(5)
+        .join(' ');
+    final encoded = Uri.encodeQueryComponent(q);
+    return {
+      'Google Patents': 'https://patents.google.com/?q=$encoded',
+      'The Lens': 'https://www.lens.org/lens/search/patent/list?q=$encoded',
+      'Espacenet': 'https://worldwide.espacenet.com/patent/search?q=$encoded',
+      'Indian Patent Search':
+          'https://iprsearch.ipindia.gov.in/PublicSearch/PublicationSearch/Index',
+    };
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "kinds": {
+    "device": {
+      "label": "Device / Hardware",
+      "questions": [
+        { "id": "main_parts", "prompt": "What are the main parts or modules?" },
+        { "id": "change_type", "prompt": "Is it new, an improvement, or a new use of something known?" },
+        { "id": "measured", "prompt": "What have you measured or tested so far?" },
+        { "id": "limits", "prompt": "What are the key limits or failure modes?" },
+        { "id": "alternatives", "prompt": "What current alternatives do people use?" }
+      ]
+    },
+    "software_ai": {
+      "label": "Software / AI",
+      "questions": [
+        { "id": "tech_problem", "prompt": "What specific technical problem does it solve?" },
+        { "id": "io", "prompt": "What goes in (input) and what comes out (output)?" },
+        { "id": "runtime", "prompt": "Where does it run (phone, embedded, laptop, cloud)?" },
+        { "id": "baseline", "prompt": "What baseline or existing method did you compare against?" },
+        { "id": "data_owner", "prompt": "What data is used, who owns it, and what is its licence?" }
+      ]
+    },
+    "bio_chem_materials": {
+      "label": "Bio / Chemistry / Materials",
+      "questions": [
+        { "id": "materials", "prompt": "What materials are involved? (Skip any secret recipe.)" },
+        { "id": "novelty_type", "prompt": "What type of novelty: composition, process, or new use?" },
+        { "id": "improvement", "prompt": "What measured improvement did you observe?" },
+        { "id": "area", "prompt": "What application area is it intended for?" },
+        { "id": "approvals", "prompt": "Are any safety, biosafety, or ethics approvals needed or done?" }
+      ]
+    },
+    "process": {
+      "label": "Process / Method",
+      "questions": [
+        { "id": "steps", "prompt": "What are the main steps in order?" },
+        { "id": "improves", "prompt": "What improves compared with the usual method?" },
+        { "id": "industry", "prompt": "Which industry or lab setting uses this?" },
+        { "id": "equipment", "prompt": "Does it require any special equipment?" },
+        { "id": "current_method", "prompt": "What is the current method being replaced or improved?" }
+      ]
+    },
+    "product_design": {
+      "label": "Product / Design",
+      "questions": [
+        { "id": "whats_new", "prompt": "What is new about the product or its form?" },
+        { "id": "users", "prompt": "Who are the main users?" },
+        { "id": "similar", "prompt": "What similar products exist already?" },
+        { "id": "protect_what", "prompt": "Do you want to protect how it works (function), how it looks (design), or both?" }
+      ]
+    },
+    "other": {
+      "label": "Other",
+      "questions": [
+        { "id": "whats_new", "prompt": "What is new compared with what exists?" },
+        { "id": "evidence", "prompt": "What evidence or early results do you have?" },
+        { "id": "alternatives", "prompt": "What alternatives exist today?" },
+        { "id": "users", "prompt": "Who benefits or uses this?" }
+      ]
+    }
+  }
+}
