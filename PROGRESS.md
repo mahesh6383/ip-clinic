@@ -13,6 +13,7 @@
 - `material_ui`: Flutter 3.50's Material 3 UI library.
 
 ## Done
+- **Fixed release APK `INTERNET` permission** (`android/app/src/main/AndroidManifest.xml`) so `EgressGate` can perform confirmed one-time model downloads and Search-mode OpenAlex/Crossref requests in release builds (was causing `SocketException: Failed host lookup: 'huggingface.co'` on device). Also updated app launcher label to `IP Clinic`.
 - **One-tap local model download & auto-setup:**
   - `lib/core/egress/egress_gate.dart`: added `downloadToFile()` with HTTP Range resume, pause/cancel, explicit confirmation, and audit logging.
   - `lib/core/llm/model_downloader.dart`: downloads directly into `<appSupport>/models/`, verifies SHA-256 when pinned, promotes `.part` → final file, and clears models on `Delete everything`.

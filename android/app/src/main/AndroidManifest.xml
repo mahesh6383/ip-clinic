@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required by EgressGate for confirmed one-time model downloads and
+         Search-mode OpenAlex/Crossref keyword/DOI requests. Local only mode
+         blocks all outbound requests in code before any socket is opened. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
-        android:label="ip_clinic"
+        android:label="IP Clinic"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
