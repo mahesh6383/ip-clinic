@@ -121,6 +121,16 @@ class AppStore {
     await _save();
   }
 
+  List<Map<String, dynamic>> get retrievedPapers {
+    final raw = _data['retrievedPapers'] as List? ?? const [];
+    return raw.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+  }
+
+  Future<void> setRetrievedPapers(List<Map<String, dynamic>> papers) async {
+    _data['retrievedPapers'] = papers;
+    await _save();
+  }
+
   /// "Delete everything" removes stored data, logs, and local state file.
   Future<void> deleteEverything() async {
     _data = {};

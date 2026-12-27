@@ -1,10 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
-import 'idea_models.dart';
+import '../intake/idea_models.dart';
 
+/// Clean, low-friction idea starter screen.
+///
+/// Only asks the 4 core questions upfront; targeted follow-ups are surfaced
+/// progressively *inside* the pipeline based on the idea's topic and gaps.
 class IntakeScreen extends StatefulWidget {
-  const IntakeScreen({super.key, required this.controller, required this.onStartAnalysis});
+  const IntakeScreen({
+    super.key,
+    required this.controller,
+    required this.onStartAnalysis,
+  });
+
   final AppController controller;
   final VoidCallback onStartAnalysis;
 
@@ -17,14 +26,6 @@ class _IntakeScreenState extends State<IntakeScreen> {
   late final TextEditingController _problem;
   late final TextEditingController _solution;
   late final TextEditingController _disclosureDates;
-  late final TextEditingController _closeWork;
-  late final TextEditingController _applicant;
-  late final TextEditingController _coInventors;
-  late final TextEditingController _funding;
-  late final TextEditingController _sponsors;
-  late final TextEditingController _licences;
-  late final TextEditingController _helpNeeded;
-  final Map<String, TextEditingController> _followUpCtrls = {};
 
   @override
   void initState() {
@@ -33,13 +34,6 @@ class _IntakeScreenState extends State<IntakeScreen> {
     _problem = TextEditingController();
     _solution = TextEditingController();
     _disclosureDates = TextEditingController();
-    _closeWork = TextEditingController();
-    _applicant = TextEditingController();
-    _coInventors = TextEditingController();
-    _funding = TextEditingController();
-    _sponsors = TextEditingController();
-    _licences = TextEditingController();
-    _helpNeeded = TextEditingController();
     _syncFromIdea(widget.controller.idea);
   }
 
@@ -48,16 +42,6 @@ class _IntakeScreenState extends State<IntakeScreen> {
     _problem.text = idea.problem;
     _solution.text = idea.solution;
     _disclosureDates.text = idea.disclosureDates;
-    _closeWork.text = idea.knownCloseWork;
-    _applicant.text = idea.applicantAndSupervisor;
-    _coInventors.text = idea.coInventorsAndCollaborators;
-    _funding.text = idea.courseworkOrFunding;
-    _sponsors.text = idea.resourcesAndSponsors;
-    _licences.text = idea.softwareAndDatasetLicences;
-    _helpNeeded.text = idea.helpNeeded;
-    for (final entry in idea.followUpAnswers.entries) {
-      _followUpCtrls.putIfAbsent(entry.key, TextEditingController.new).text = entry.value;
-    }
   }
 
   Future<void> _saveCurrent() async {
@@ -66,38 +50,16 @@ class _IntakeScreenState extends State<IntakeScreen> {
       ..workingTitle = _title.text.trim()
       ..problem = _problem.text.trim()
       ..solution = _solution.text.trim()
-      ..disclosureDates = _disclosureDates.text.trim()
-      ..knownCloseWork = _closeWork.text.trim()
-      ..applicantAndSupervisor = _applicant.text.trim()
-      ..coInventorsAndCollaborators = _coInventors.text.trim()
-      ..courseworkOrFunding = _funding.text.trim()
-      ..resourcesAndSponsors = _sponsors.text.trim()
-      ..softwareAndDatasetLicences = _licences.text.trim()
-      ..helpNeeded = _helpNeeded.text.trim();
-    for (final entry in _followUpCtrls.entries) {
-      idea.followUpAnswers[entry.key] = entry.value.text.trim();
-    }
+      ..disclosureDates = _disclosureDates.text.trim();
     await widget.controller.saveIdea(idea);
   }
 
   @override
   void dispose() {
-    for (final c in [
-      _title,
-      _problem,
-      _solution,
-      _disclosureDates,
-      _closeWork,
-      _applicant,
-      _coInventors,
-      _funding,
-      _sponsors,
-      _licences,
-      _helpNeeded,
-      ..._followUpCtrls.values,
-    ]) {
-      c.dispose();
-    }
+    _title.dispose();
+    _problem.dispose();
+    _solution.dispose();
+    _disclosureDates.dispose();
     super.dispose();
   }
 
@@ -105,135 +67,164 @@ class _IntakeScreenState extends State<IntakeScreen> {
   Widget build(BuildContext context) {
     final ctrl = widget.controller;
     final idea = ctrl.idea;
-    final kindLabels = ctrl.kindLabels.isEmpty
-        ? const {
-            'device': 'Device / Hardware',
-            'software_ai': 'Software / AI',
-            'bio_chem_materials': 'Bio / Chemistry / Materials',
-            'process': 'Process / Method',
-            'product_design': 'Product / Design',
-            'other': 'Other',
-          }
-        : ctrl.kindLabels;
-    final questions = ctrl.questionsByKind[idea.kind] ?? const [];
+    final cs = Theme.of(context).colorScheme;
+    final kinds = const [
+      ('software_ai', 'Software / AI', Icons.psychology_outlined),
+      ('device', 'Device', Icons.memory_outlined),
+      ('bio_chem_materials', 'Bio / Chem', Icons.science_outlined),
+      ('process', 'Process', Icons.alt_route),
+      ('product_design', 'Design', Icons.design_services_outlined),
+      ('other', 'Other', Icons.lightbulb_outline),
+    ];
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
+        // Hero workspace banner
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              colors: [cs.primary, cs.tertiary],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.verified_user_outlined, color: Colors.white, size: 22),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      ctrl.isRealModelLoaded
+                          ? 'Sandboxed on-device AI ready'
+                          : 'Private IP Disclosure Studio',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Start with just the basics. Follow-up questions appear dynamically as the pipeline analyzes your idea — keeping everything inside your device sandbox.',
+                style: TextStyle(color: Colors.white, fontSize: 13.5, height: 1.35),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Quick actions row
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '1. Core Idea',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                await ctrl.loadNextSampleIdea();
+                setState(() => _syncFromIdea(ctrl.idea));
+              },
+              icon: const Icon(Icons.auto_fix_high, size: 18),
+              label: const Text('Try sample'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+
+        // Category chips
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: kinds.map((k) {
+            final selected = idea.kind == k.$1;
+            return ChoiceChip(
+              avatar: Icon(k.$3, size: 18),
+              label: Text(k.$2),
+              selected: selected,
+              onSelected: (_) async {
+                idea.kind = k.$1;
+                await _saveCurrent();
+                setState(() {});
+              },
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 14),
+
+        // Minimal core fields card
         Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: cs.outlineVariant),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text('Describe your idea', style: Theme.of(context).textTheme.titleLarge),
-                    TextButton.icon(
-                      onPressed: () async {
-                        await ctrl.loadNextSampleIdea();
-                        setState(() => _syncFromIdea(ctrl.idea));
-                      },
-                      icon: const Icon(Icons.auto_fix_high),
-                      label: const Text('Load sample idea'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: kindLabels.containsKey(idea.kind) ? idea.kind : 'other',
-                  decoration: const InputDecoration(
-                    labelText: 'Kind of idea',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: kindLabels.entries
-                      .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
-                      .toList(),
-                  onChanged: (v) async {
-                    if (v == null) return;
-                    idea.kind = v;
-                    await _saveCurrent();
-                    setState(() {});
-                  },
-                ),
-                const SizedBox(height: 12),
                 TextField(
                   controller: _title,
                   decoration: const InputDecoration(
                     labelText: 'Working title',
+                    hintText: 'e.g. Solar-Powered Grain Moisture Indicator',
+                    prefixIcon: Icon(Icons.title),
                     border: OutlineInputBorder(),
                   ),
                   onChanged: (_) => _saveCurrent(),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _problem,
                   maxLines: 3,
                   decoration: const InputDecoration(
-                    labelText: 'Problem and who has it',
+                    labelText: 'What problem are you solving?',
+                    hintText: 'Who experiences it and what goes wrong today?',
                     border: OutlineInputBorder(),
                   ),
                   onChanged: (_) => _saveCurrent(),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _solution,
                   maxLines: 3,
                   decoration: const InputDecoration(
-                    labelText: 'Proposed solution',
+                    labelText: 'How does your solution work?',
+                    hintText: 'Plain summary of the key idea or mechanism.',
                     border: OutlineInputBorder(),
                   ),
                   onChanged: (_) => _saveCurrent(),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Row(
                   children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: idea.stage,
-                        decoration: const InputDecoration(
-                          labelText: 'Stage',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: 'idea', child: Text('Idea')),
-                          DropdownMenuItem(value: 'designing', child: Text('Designing')),
-                          DropdownMenuItem(value: 'prototype', child: Text('Prototype')),
-                          DropdownMenuItem(value: 'tested', child: Text('Tested')),
-                          DropdownMenuItem(value: 'in_use', child: Text('In use')),
-                        ],
-                        onChanged: (v) async {
-                          if (v == null) return;
-                          idea.stage = v;
-                          await _saveCurrent();
-                          setState(() {});
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: idea.alreadyPublic,
-                        decoration: const InputDecoration(
-                          labelText: 'Already public?',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: 'no', child: Text('No')),
-                          DropdownMenuItem(value: 'partly', child: Text('Partly')),
-                          DropdownMenuItem(value: 'not_sure', child: Text('Not sure')),
-                        ],
-                        onChanged: (v) async {
-                          if (v == null) return;
-                          idea.alreadyPublic = v;
-                          await _saveCurrent();
-                          setState(() {});
-                        },
-                      ),
+                    const Text('Already public?', style: TextStyle(fontWeight: FontWeight.w600)),
+                    const Spacer(),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'no', label: Text('No')),
+                        ButtonSegment(value: 'partly', label: Text('Partly')),
+                        ButtonSegment(value: 'not_sure', label: Text('Unsure')),
+                      ],
+                      selected: {idea.alreadyPublic},
+                      onSelectionChanged: (sel) async {
+                        idea.alreadyPublic = sel.first;
+                        await _saveCurrent();
+                        setState(() {});
+                      },
                     ),
                   ],
                 ),
@@ -242,90 +233,41 @@ class _IntakeScreenState extends State<IntakeScreen> {
                   TextField(
                     controller: _disclosureDates,
                     decoration: const InputDecoration(
-                      labelText: 'Public disclosure details and dates',
-                      hintText: 'e.g. Demo day poster on 2026-10-14',
+                      labelText: 'Where / when was it shared?',
+                      hintText: 'Poster, paper, GitHub commit, or demo date',
                       border: OutlineInputBorder(),
                     ),
                     onChanged: (_) => _saveCurrent(),
                   ),
                 ],
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _closeWork,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Close work you already know (papers, products, repos)',
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (_) => _saveCurrent(),
-                ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        if (questions.isNotEmpty)
-          Card(
-            child: ExpansionTile(
-              initiallyExpanded: true,
-              title: Text('Follow-up questions (${questions.length})'),
-              subtitle: const Text('Stored as editable JSON in assets/config/'),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              children: questions.map((q) {
-                final c = _followUpCtrls.putIfAbsent(
-                  q.id,
-                  () => TextEditingController(text: idea.followUpAnswers[q.id] ?? ''),
-                );
-                return Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: TextField(
-                    controller: c,
-                    maxLines: 2,
-                    decoration: InputDecoration(
-                      labelText: q.prompt,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) => _saveCurrent(),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        const SizedBox(height: 12),
-        Card(
-          child: ExpansionTile(
-            title: const Text('Expert intake sheet details (optional now)'),
-            subtitle: const Text('Inventors, funding, resources, licences'),
-            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            children: [
-              _intakeField(_applicant, 'Applicant and supervisor'),
-              _intakeField(_coInventors, 'Co-inventors and external collaborators'),
-              _intakeField(_funding, 'Links to coursework, employment or funding'),
-              _intakeField(_sponsors, 'Organisation resources and sponsors'),
-              _intakeField(_licences, 'Software and datasets with licences'),
-              _intakeField(_helpNeeded, 'Help needed'),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         FilledButton.icon(
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
           onPressed: () async {
             await _saveCurrent();
             widget.onStartAnalysis();
           },
-          icon: const Icon(Icons.play_arrow),
-          label: const Text('Save & go to 8-stage analysis'),
+          icon: const Icon(Icons.arrow_forward),
+          label: const Text(
+            'Continue to Guided Pipeline',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: Text(
+            'No extra forms now — deeper questions adapt as you run each stage.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
       ],
     );
   }
-
-  Widget _intakeField(TextEditingController c, String label) => Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: TextField(
-          controller: c,
-          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
-          onChanged: (_) => _saveCurrent(),
-        ),
-      );
 }

@@ -202,6 +202,97 @@ class EgressGate {
     return _transport.send(request);
   }
 
+  /// Streams a large user-confirmed model download directly to [targetFile]
+  /// with HTTP Range resume support. Still enforced and logged by [EgressGate].
+  Future<int> downloadToFile({
+    required EgressRequest request,
+    required File targetFile,
+    required int expectedTotalBytes,
+    required void Function(int receivedBytes, int totalBytes) onProgress,
+    bool Function()? isCancelled,
+  }) async {
+    final blockReason = _evaluateBlockReason(request);
+    if (blockReason != null) {
+      _record(request, allowed: false, reason: blockReason);
+      throw EgressBlockedException(blockReason);
+    }
+
+    await targetFile.parent.create(recursive: true);
+    var existingBytes = await targetFile.exists() ? await targetFile.length() : 0;
+    if (expectedTotalBytes > 0 && existingBytes > expectedTotalBytes) {
+      await targetFile.delete();
+      existingBytes = 0;
+    }
+
+    _record(
+      request,
+      allowed: true,
+      reason: existingBytes > 0
+          ? 'Resuming confirmed download from $existingBytes bytes'
+          : 'Starting confirmed download',
+    );
+
+    final client = HttpClient()..autoUncompress = false;
+    IOSink? sink;
+    try {
+      final ioReq = await client.openUrl('GET', request.uri);
+      ioReq.followRedirects = true;
+      ioReq.maxRedirects = 8;
+      request.headers.forEach(ioReq.headers.set);
+      if (existingBytes > 0) {
+        ioReq.headers.set('Range', 'bytes=$existingBytes-');
+      }
+
+      final ioRes = await ioReq.close();
+      if (ioRes.statusCode == 401 || ioRes.statusCode == 403) {
+        throw HttpException(
+          'Access denied (HTTP ${ioRes.statusCode}). This repository may require accepting the license on Hugging Face and providing a free read-only token.',
+          uri: request.uri,
+        );
+      }
+      if (ioRes.statusCode == 416) {
+        // Range already satisfied — assume file complete.
+        onProgress(existingBytes, expectedTotalBytes > 0 ? expectedTotalBytes : existingBytes);
+        return ioRes.statusCode;
+      }
+      if (ioRes.statusCode != 200 && ioRes.statusCode != 206) {
+        throw HttpException(
+          'Download failed with HTTP ${ioRes.statusCode}.',
+          uri: request.uri,
+        );
+      }
+
+      final isResume = ioRes.statusCode == 206 && existingBytes > 0;
+      if (!isResume) {
+        existingBytes = 0;
+      }
+      final contentLen = ioRes.contentLength;
+      final totalBytes = contentLen > 0
+          ? existingBytes + contentLen
+          : (expectedTotalBytes > 0 ? expectedTotalBytes : 0);
+
+      sink = targetFile.openWrite(
+        mode: isResume ? FileMode.append : FileMode.write,
+      );
+      var received = existingBytes;
+      onProgress(received, totalBytes);
+
+      await for (final chunk in ioRes) {
+        if (isCancelled != null && isCancelled()) {
+          throw const EgressBlockedException('Download paused by user.');
+        }
+        sink.add(chunk);
+        received += chunk.length;
+        onProgress(received, totalBytes);
+      }
+      await sink.flush();
+      return ioRes.statusCode;
+    } finally {
+      await sink?.close();
+      client.close();
+    }
+  }
+
   String? _evaluateBlockReason(EgressRequest request) {
     // Explicit user-confirmed one-time model or signed public config downloads
     // are the only documented exceptions allowed in Local only mode.

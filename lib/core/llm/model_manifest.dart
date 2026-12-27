@@ -2,12 +2,12 @@
 enum ModelTier {
   light(
     label: 'Light',
-    summary: 'Field extraction, short summaries, and rewording on low-RAM phones.',
+    summary: 'Compact model for 4–6 GB RAM phones: extraction, summaries, and rewording.',
     recommendedMinRamGb: 4,
   ),
   standard(
     label: 'Standard',
-    summary: 'Most local analysis stages on 8 GB+ phones, MacBooks, and Windows laptops.',
+    summary: 'Recommended on 8 GB+ RAM devices: full 8-stage IP analysis & manuscript draft.',
     recommendedMinRamGb: 8,
   );
 
@@ -33,7 +33,10 @@ class ModelSpec {
     required this.recommendedMinRamGb,
     required this.recommendedStages,
     required this.limitationsNote,
-    this.downloadUrl,
+    required this.downloadUrl,
+    this.requiresHfToken = false,
+    this.licenseUrl,
+    this.licenceName = '',
   });
 
   final String id;
@@ -41,12 +44,15 @@ class ModelSpec {
   final ModelTier tier;
   final String fileName;
   final int approxSizeBytes;
-  /// Empty string means checksum must be verified/pinned before enabling remote download.
+  /// Empty string means skip hard SHA-256 mismatch fail until pinned from official card.
   final String sha256;
   final int recommendedMinRamGb;
   final List<String> recommendedStages;
   final String limitationsNote;
-  final String? downloadUrl;
+  final String downloadUrl;
+  final bool requiresHfToken;
+  final String? licenseUrl;
+  final String licenceName;
 
   String get formattedSize {
     final gb = approxSizeBytes / (1024 * 1024 * 1024);
@@ -58,7 +64,8 @@ class ModelSpec {
   }
 }
 
-/// Bundled catalog defaults. Can later be refreshed via signed public config.
+/// Bundled catalog defaults. All downloads are routed through EgressGate and
+/// saved inside the app-private sandbox directory.
 class ModelCatalog {
   static const ModelSpec gemma4E2b = ModelSpec(
     id: 'gemma-4-e2b-it',
@@ -79,7 +86,30 @@ class ModelCatalog {
       'polish',
     ],
     limitationsNote:
-        'Default for 8 GB+ RAM devices. Always verify outputs; research support only.',
+        'Best on-device quality for all 8 stages & manuscript drafts on 8 GB+ RAM phones.',
+    downloadUrl:
+        'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm',
+    requiresHfToken: true,
+    licenseUrl: 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm',
+    licenceName: 'Gemma Terms (requires free HF read token)',
+  );
+
+  static const ModelSpec qwen306bLight = ModelSpec(
+    id: 'qwen3-0.6b-light',
+    name: 'Qwen3 0.6B (Light)',
+    tier: ModelTier.light,
+    fileName: 'Qwen3-0.6B.litertlm',
+    approxSizeBytes: 643825664, // ~614 MB
+    sha256: '',
+    recommendedMinRamGb: 4,
+    recommendedStages: ['clarify', 'polish'],
+    limitationsNote:
+        'One-tap ungated download (no account needed). Great for fast summaries, extraction & drafting; verify Section 3 risks carefully.',
+    downloadUrl:
+        'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm',
+    requiresHfToken: false,
+    licenseUrl: 'https://huggingface.co/litert-community/Qwen3-0.6B',
+    licenceName: 'Apache 2.0 (ungated)',
   );
 
   static const ModelSpec gemma31bLight = ModelSpec(
@@ -92,32 +122,24 @@ class ModelCatalog {
     recommendedMinRamGb: 4,
     recommendedStages: ['clarify', 'polish'],
     limitationsNote:
-        'Best for field extraction, short summaries, and rewording. Deeper Section 3 and risk analysis may be incomplete.',
-  );
-
-  static const ModelSpec qwen306bLight = ModelSpec(
-    id: 'qwen3-0.6b-light',
-    name: 'Qwen3 0.6B (Light)',
-    tier: ModelTier.light,
-    fileName: 'qwen3-0.6b.litertlm',
-    approxSizeBytes: 643825664, // ~614 MB
-    sha256: '',
-    recommendedMinRamGb: 4,
-    recommendedStages: ['clarify', 'polish'],
-    limitationsNote:
-        'Compact fallback for low-RAM phones. Best for extraction, summaries, and rewording.',
+        'Compact Gemma option for 4–6 GB RAM phones. Best for field extraction and short summaries.',
+    downloadUrl:
+        'https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.litertlm',
+    requiresHfToken: true,
+    licenseUrl: 'https://huggingface.co/litert-community/Gemma3-1B-IT',
+    licenceName: 'Gemma Terms (requires free HF read token)',
   );
 
   static const List<ModelSpec> all = [
+    qwen306bLight,
     gemma4E2b,
     gemma31bLight,
-    qwen306bLight,
   ];
 
   static ModelSpec recommendFor({required int deviceRamGb, required int freeStorageMb}) {
     if (deviceRamGb >= 8 && freeStorageMb >= 3500) {
       return gemma4E2b;
     }
-    return gemma31bLight;
+    return qwen306bLight;
   }
 }

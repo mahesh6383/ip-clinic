@@ -8,10 +8,14 @@ import '../core/guardrails/guardrails.dart';
 import '../core/llm/fake_llm_engine.dart';
 import '../core/llm/litert_lm_engine.dart';
 import '../core/llm/llm_engine.dart';
+import '../core/llm/model_downloader.dart';
 import '../core/llm/model_manifest.dart';
+import '../core/research/research_client.dart';
 import '../core/storage/app_store.dart';
 import '../features/intake/idea_models.dart';
 import '../features/pipeline/stage_definitions.dart';
+import '../features/report/manuscript_formatter.dart';
+import '../features/report/pdf_exporter.dart';
 
 class AcademyQuizItem {
   const AcademyQuizItem({
@@ -52,17 +56,36 @@ class AppController extends ChangeNotifier {
     required this.store,
     required this.egressGate,
     LlmEngine? llmEngine,
-  }) : _llmEngine = llmEngine ?? FakeLlmEngine();
+    ModelDownloader? modelDownloader,
+    ResearchClient? researchClient,
+  })  : _llmEngine = llmEngine ?? FakeLlmEngine(),
+        modelDownloader = modelDownloader ?? ModelDownloader(egressGate: egressGate),
+        researchClient = researchClient ?? ResearchClient(egressGate: egressGate);
 
   final AppStore store;
   final EgressGate egressGate;
+  final ModelDownloader modelDownloader;
+  final ResearchClient researchClient;
   LlmEngine _llmEngine;
 
   LlmEngine get llmEngine => _llmEngine;
-  ModelSpec selectedModelSpec = ModelCatalog.gemma4E2b;
+  ModelSpec selectedModelSpec = ModelCatalog.qwen306bLight;
   LlmBackend selectedBackend = LlmBackend.auto;
-  String modelLoadStatus = 'Preview (simulated) — load a local .litertlm file in Settings for real inference.';
+  String modelLoadStatus = 'Preview mode active — tap "Set up local model" to run on-device AI.';
   bool isModelLoading = false;
+  bool isRealModelInstalled = false;
+  bool isRealModelLoaded = false;
+
+  // One-tap download state
+  bool isDownloadingModel = false;
+  bool _cancelDownloadFlag = false;
+  ModelDownloadProgress? downloadProgress;
+  String? downloadError;
+
+  // Research state (OpenAlex + Crossref)
+  List<PaperRecord> retrievedPapers = [];
+  bool isSearchingPapers = false;
+  String? researchStatus;
 
   IdeaInput idea = IdeaInput();
   Map<String, String> kindLabels = {};
@@ -75,7 +98,14 @@ class AppController extends ChangeNotifier {
   bool isRunningAll = false;
   int _sampleIdeaIndex = 0;
 
-  Future<void> initialize() async {
+  bool get onboardingDone => store.onboardingDone;
+
+  Future<void> completeOnboarding() async {
+    await store.setOnboardingDone(true);
+    notifyListeners();
+  }
+
+  Future<void> initialize({bool checkDiskModel = true}) async {
     egressGate.mode = store.privacyMode;
     final storedIdea = store.activeIdea;
     if (storedIdea != null) {
@@ -85,10 +115,33 @@ class AppController extends ChangeNotifier {
     stageResults = storedResults.map(
       (k, v) => MapEntry(k, StageResult.fromJson(Map<String, dynamic>.from(v as Map))),
     );
+    retrievedPapers = store.retrievedPapers.map(PaperRecord.fromJson).toList();
     completedModules = store.completedAcademyModules.toSet();
 
     await _loadBundledConfigs();
+    if (checkDiskModel) {
+      await _checkInstalledModelOnDisk();
+    }
     notifyListeners();
+  }
+
+  Future<void> _checkInstalledModelOnDisk() async {
+    try {
+      for (final spec in ModelCatalog.all) {
+        if (await modelDownloader.isInstalled(spec)) {
+          selectedModelSpec = spec;
+          isRealModelInstalled = true;
+          modelLoadStatus = '${spec.name} is installed in the app sandbox. Tap Load to start.';
+          return;
+        }
+      }
+      final savedPath = store.savedModelPath;
+      if (savedPath != null && savedPath.isNotEmpty) {
+        modelLoadStatus = 'Saved model path ready: $savedPath';
+      }
+    } catch (_) {
+      // Ignore path_provider unavailable in pure unit tests.
+    }
   }
 
   Future<void> _loadBundledConfigs() async {
@@ -114,9 +167,7 @@ class AppController extends ChangeNotifier {
       });
       kindLabels = labels;
       questionsByKind = map;
-    } catch (_) {
-      // Keep empty fallback in pure unit tests without asset bundle.
-    }
+    } catch (_) {}
 
     try {
       final aRaw = await rootBundle.loadString('assets/academy/academy_modules.json');
@@ -153,9 +204,36 @@ class AppController extends ChangeNotifier {
             ),
           )
           .toList();
-    } catch (_) {
-      // Ignore in pure unit tests without asset bundle.
+    } catch (_) {}
+  }
+
+  /// Dynamic follow-up questions surfaced *during* the pipeline based on
+  /// the idea kind and what Stage 1 (`clarify`) flagged as unclear.
+  List<FollowUpQuestion> get adaptiveFollowUpQuestions {
+    final questions = <FollowUpQuestion>[];
+    final seenIds = <String>{};
+
+    final clarify = stageResults['clarify']?.data;
+    if (clarify != null && clarify['unclear_points'] is List) {
+      var idx = 1;
+      for (final raw in clarify['unclear_points'] as List) {
+        final text = raw.toString().trim();
+        if (text.isEmpty) continue;
+        final id = 'clarify_gap_$idx';
+        questions.add(FollowUpQuestion(id: id, prompt: text));
+        seenIds.add(id);
+        idx += 1;
+        if (idx > 3) break;
+      }
     }
+
+    final kindQs = questionsByKind[idea.kind] ?? const [];
+    for (final q in kindQs.take(3)) {
+      if (seenIds.add(q.id)) {
+        questions.add(q);
+      }
+    }
+    return questions;
   }
 
   Future<void> setPrivacyMode(PrivacyMode mode) async {
@@ -170,6 +248,12 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateFollowUpAnswer(String id, String value) async {
+    idea.followUpAnswers[id] = value.trim();
+    await store.setActiveIdea(idea.toJson());
+    notifyListeners();
+  }
+
   Future<void> loadNextSampleIdea() async {
     final samples = buildSampleIdeas();
     final sample = samples[_sampleIdeaIndex % samples.length];
@@ -177,17 +261,60 @@ class AppController extends ChangeNotifier {
     await saveIdea(sample);
   }
 
+  void pauseModelDownload() {
+    _cancelDownloadFlag = true;
+  }
+
+  /// One-tap download, SHA-256 verification, and auto-load into LiteRT-LM.
+  Future<void> downloadAndSetupModel({
+    required ModelSpec spec,
+    required bool userConfirmed,
+    String? optionalHfToken,
+  }) async {
+    selectedModelSpec = spec;
+    isDownloadingModel = true;
+    _cancelDownloadFlag = false;
+    downloadError = null;
+    downloadProgress = ModelDownloadProgress(
+      receivedBytes: 0,
+      totalBytes: spec.approxSizeBytes,
+      stageLabel: 'Starting download...',
+    );
+    notifyListeners();
+
+    try {
+      final path = await modelDownloader.downloadAndVerify(
+        spec: spec,
+        userConfirmed: userConfirmed,
+        optionalHfToken: optionalHfToken,
+        isCancelled: () => _cancelDownloadFlag,
+        onProgress: (p) {
+          downloadProgress = p;
+          notifyListeners();
+        },
+      );
+      isRealModelInstalled = true;
+      isDownloadingModel = false;
+      await loadLocalLiteRtModel(path);
+    } catch (e) {
+      downloadError = e.toString();
+      isDownloadingModel = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> usePreviewEngine() async {
     await _llmEngine.unload();
     _llmEngine = FakeLlmEngine();
+    isRealModelLoaded = false;
     await _llmEngine.loadModel(spec: selectedModelSpec, localFilePath: 'preview');
-    modelLoadStatus = 'Preview (simulated) active — no model file required.';
+    modelLoadStatus = 'Preview mode active (simulated) — no weights loaded.';
     notifyListeners();
   }
 
   Future<void> loadLocalLiteRtModel(String filePath) async {
     isModelLoading = true;
-    modelLoadStatus = 'Loading ${selectedModelSpec.name} from local storage...';
+    modelLoadStatus = 'Loading ${selectedModelSpec.name} inside sandbox...';
     notifyListeners();
     try {
       await _llmEngine.unload();
@@ -198,11 +325,14 @@ class AppController extends ChangeNotifier {
         backend: selectedBackend,
       );
       _llmEngine = realEngine;
+      isRealModelLoaded = true;
+      isRealModelInstalled = true;
       await store.setSavedModelPath(filePath.trim());
       final secs = (realEngine.lastLoadDuration?.inMilliseconds ?? 0) / 1000.0;
       modelLoadStatus =
-          'Loaded ${selectedModelSpec.name} (${selectedBackend.name}) in ${secs.toStringAsFixed(1)}s.';
+          'Ready: ${selectedModelSpec.name} (${selectedBackend.name}) loaded in ${secs.toStringAsFixed(1)}s.';
     } catch (e) {
+      isRealModelLoaded = false;
       modelLoadStatus = 'Failed to load model: $e';
     } finally {
       isModelLoading = false;
@@ -210,7 +340,63 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  bool get isUsingLightTierForHeavyStage => selectedModelSpec.tier == ModelTier.light;
+  Future<void> runLiteratureSearch({required String keywords, required bool userConfirmed}) async {
+    isSearchingPapers = true;
+    researchStatus = 'Searching OpenAlex with keywords only...';
+    notifyListeners();
+    try {
+      final results = await researchClient.searchOpenAlex(
+        keywords: keywords,
+        userConfirmed: userConfirmed,
+      );
+      retrievedPapers = results;
+      await store.setRetrievedPapers(results.map((p) => p.toJson()).toList());
+      researchStatus = results.isEmpty
+          ? 'No matching papers found for "$keywords". Try broader terms.'
+          : 'Retrieved ${results.length} real paper(s) from OpenAlex.';
+    } catch (e) {
+      researchStatus = 'Search blocked or failed: $e';
+    } finally {
+      isSearchingPapers = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> verifyRetrievedDoisWithCrossref({required bool userConfirmed}) async {
+    isSearchingPapers = true;
+    researchStatus = 'Verifying DOIs via Crossref...';
+    notifyListeners();
+    try {
+      var verified = 0;
+      final updated = <PaperRecord>[];
+      for (final p in retrievedPapers) {
+        if (p.doi.isEmpty) {
+          updated.add(p);
+          continue;
+        }
+        final ok = await researchClient.verifyDoiWithCrossref(
+          doi: p.doi,
+          userConfirmed: userConfirmed,
+        );
+        if (ok) verified += 1;
+        updated.add(p.copyWith(verifiedByCrossref: ok));
+      }
+      retrievedPapers = updated;
+      await store.setRetrievedPapers(updated.map((p) => p.toJson()).toList());
+      researchStatus = 'Crossref check complete: $verified verified.';
+    } catch (e) {
+      researchStatus = 'Crossref check blocked or failed: $e';
+    } finally {
+      isSearchingPapers = false;
+      notifyListeners();
+    }
+  }
+
+  List<String> get _allowedReferences => [
+        ...idea.allowedReferences,
+        ...retrievedPapers.map((p) => p.doi).where((d) => d.isNotEmpty),
+        ...retrievedPapers.map((p) => p.title).where((t) => t.length >= 6),
+      ];
 
   Future<void> runStage(StageDefinition def) async {
     if (!_llmEngine.isLoaded) {
@@ -221,30 +407,46 @@ class AppController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final userData = idea.toPromptText();
+      final userData = StringBuffer(idea.toPromptText());
+      if (def.id == 'literature' && retrievedPapers.isNotEmpty) {
+        userData.writeln('\nRetrieved verified papers (OpenAlex):');
+        for (final p in retrievedPapers) {
+          userData.writeln('- ${p.toCitationLine()}');
+        }
+      }
+      final inputText = userData.toString();
+
       final result = await Guardrails.runValidatedStage(
         engine: _llmEngine,
         request: LlmRequest(
           stageId: def.id,
           systemPrompt: def.systemPrompt,
-          userDataPrompt: userData,
+          userDataPrompt: inputText,
         ),
         requiredKeys: def.requiredKeys,
-        userInputText: userData,
-        allowedReferences: idea.allowedReferences,
+        userInputText: inputText,
+        allowedReferences: _allowedReferences,
       );
 
       final warnings = List<String>.from(result.warnings);
+      if (def.id == 'literature' && retrievedPapers.isNotEmpty) {
+        // Always display actual retrieved records verbatim.
+        result.data['closest_papers'] = retrievedPapers
+            .take(3)
+            .map((p) => p.toCitationLine())
+            .toList();
+      }
       if (def.requiresNetworkInFullMode &&
-          egressGate.mode == PrivacyMode.localOnly) {
+          egressGate.mode == PrivacyMode.localOnly &&
+          retrievedPapers.isEmpty) {
         warnings.add(
-          'Local only mode: external lookup skipped; only user-supplied references reviewed.',
+          'Local only mode: external OpenAlex/Crossref check skipped. Switch to Search mode to fetch verified papers using keywords only.',
         );
       }
       if (selectedModelSpec.tier == ModelTier.light &&
           !selectedModelSpec.recommendedStages.contains(def.id)) {
         warnings.add(
-          'Light model tier active: verify "${def.title}" carefully or switch to Standard (Gemma 4 E2B).',
+          'Light model active: review "${def.title}" carefully or switch to Standard (Gemma 4 E2B).',
         );
       }
 
@@ -332,14 +534,35 @@ class AppController extends ChangeNotifier {
         .toList();
   }
 
+  Future<String> exportPdf() async {
+    final manuscript = ManuscriptFormatter.buildDraft(
+      idea: idea,
+      stageResults: stageResults,
+      retrievedPapers: retrievedPapers,
+    );
+    return PdfExporter.saveReportPdf(
+      idea: idea,
+      stageResults: stageResults,
+      retrievedPapers: retrievedPapers,
+      patentKeywords: extractKeywordsForPatentLinks(),
+      manuscriptMarkdown: manuscript,
+    );
+  }
+
   Future<void> deleteEverything() async {
     await _llmEngine.unload();
+    try {
+      await modelDownloader.deleteAllModels();
+    } catch (_) {}
     egressGate.clearLog();
     egressGate.mode = PrivacyMode.localOnly;
     idea = IdeaInput();
     stageResults = {};
+    retrievedPapers = [];
     completedModules = {};
-    modelLoadStatus = 'All local data cleared.';
+    isRealModelInstalled = false;
+    isRealModelLoaded = false;
+    modelLoadStatus = 'All local data and downloaded models cleared.';
     await store.deleteEverything();
     notifyListeners();
   }

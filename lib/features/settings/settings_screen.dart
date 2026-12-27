@@ -2,50 +2,72 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
 import '../../core/egress/egress_gate.dart';
-import '../../core/llm/llm_engine.dart';
-import '../../core/llm/model_manifest.dart';
+import '../onboarding/model_setup_panel.dart';
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.controller});
   final AppController controller;
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  late final TextEditingController _modelPathCtrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _modelPathCtrl = TextEditingController(
-      text: widget.controller.store.savedModelPath ??
-          '/sdcard/Download/gemma-4-E2B-it.litertlm',
-    );
-  }
-
-  @override
-  void dispose() {
-    _modelPathCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final ctrl = widget.controller;
+    final ctrl = controller;
+    final cs = Theme.of(context).colorScheme;
     final log = ctrl.egressGate.log;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
         Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: cs.outlineVariant),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Privacy mode', style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  'On-Device Model Setup',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Download once into the app sandbox. All idea text stays on your phone and is never sent online.',
+                ),
+                const SizedBox(height: 12),
+                ModelSetupPanel(controller: ctrl),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: ctrl.usePreviewEngine,
+                  icon: const Icon(Icons.science_outlined),
+                  label: const Text('Switch to simulated preview'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: cs.outlineVariant),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Privacy Sandbox Mode',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
                 const SizedBox(height: 8),
                 ...PrivacyMode.values.map(
                   (mode) => ListTile(
@@ -54,8 +76,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ctrl.egressGate.mode == mode
                           ? Icons.radio_button_checked
                           : Icons.radio_button_off,
+                      color: ctrl.egressGate.mode == mode ? cs.primary : cs.outline,
                     ),
-                    title: Text(mode.label),
+                    title: Text(mode.label, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(mode.description),
                     onTap: () => ctrl.setPrivacyMode(mode),
                   ),
@@ -66,89 +89,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 12),
         Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('On-device model tier', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                ...ModelCatalog.all.map(
-                  (spec) => ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      ctrl.selectedModelSpec.id == spec.id
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                    ),
-                    title: Text('${spec.name} • ${spec.formattedSize} (${spec.tier.label})'),
-                    subtitle: Text(spec.limitationsNote),
-                    onTap: () {
-                      setState(() {
-                        ctrl.selectedModelSpec = spec;
-                        _modelPathCtrl.text = '/sdcard/Download/${spec.fileName}';
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<LlmBackend>(
-                  initialValue: ctrl.selectedBackend,
-                  decoration: const InputDecoration(
-                    labelText: 'Hardware backend',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: LlmBackend.auto, child: Text('Auto (GPU preferred)')),
-                    DropdownMenuItem(value: LlmBackend.gpu, child: Text('GPU')),
-                    DropdownMenuItem(value: LlmBackend.cpu, child: Text('CPU')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => ctrl.selectedBackend = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _modelPathCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Local .litertlm file path',
-                    helperText: 'Loaded via .fromFile() only — never bypasses EgressGate.',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(ctrl.modelLoadStatus, style: Theme.of(context).textTheme.bodySmall),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: ctrl.isModelLoading
-                          ? null
-                          : () => ctrl.loadLocalLiteRtModel(_modelPathCtrl.text),
-                      icon: const Icon(Icons.memory),
-                      label: const Text('Load local model'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: ctrl.usePreviewEngine,
-                      icon: const Icon(Icons.science_outlined),
-                      label: const Text('Use simulated preview'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: cs.outlineVariant),
           ),
-        ),
-        const SizedBox(height: 12),
-        Card(
           child: ExpansionTile(
-            title: Text('EgressGate network log (${log.length})'),
-            subtitle: const Text('Every allowed and blocked request attempt'),
+            title: Text('EgressGate Network Audit Log (${log.length})'),
+            subtitle: const Text('Every allowed and blocked outbound attempt'),
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             children: log.isEmpty
-                ? [const Text('No network attempts recorded. Local only sends nothing.')]
+                ? [const Text('Zero network attempts recorded.')]
                 : log
                     .map(
                       (e) => ListTile(
@@ -168,11 +119,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 12),
         Card(
-          color: Colors.red.withValues(alpha: 0.08),
+          elevation: 0,
+          color: cs.errorContainer.withValues(alpha: 0.25),
           child: ListTile(
-            leading: const Icon(Icons.delete_forever, color: Colors.red),
+            leading: Icon(Icons.delete_forever, color: cs.error),
             title: const Text('Delete everything'),
-            subtitle: const Text('Removes saved ideas, stage outputs, logs, and local state.'),
+            subtitle: const Text('Removes saved ideas, reports, downloaded models, and logs.'),
             trailing: OutlinedButton(
               onPressed: () async {
                 final ok = await showDialog<bool>(
@@ -180,7 +132,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   builder: (ctx) => AlertDialog(
                     title: const Text('Delete all local data?'),
                     content: const Text(
-                      'This permanently removes all saved ideas, analysis results, Academy progress, and egress logs.',
+                      'This permanently removes all saved ideas, analysis results, downloaded models, Academy progress, and egress logs.',
                     ),
                     actions: [
                       TextButton(

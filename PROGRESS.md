@@ -1,55 +1,43 @@
 # IP Clinic — Progress
 
 ## Status
-- **Current state:** Full runnable app skeleton built end-to-end (Android, macOS, Windows targets scaffolded; iOS omitted). Ready for local preview testing, GitHub Actions builds, and physical Android device testing with a `.litertlm` model.
+- **Current state:** Android-focused full app build ready for GitHub Actions APK generation (`macOS` and `Windows` paused for later per user request). Includes one-tap sandboxed model download & auto-setup, progressive/adaptive questioning, OpenAlex + Crossref keyword-only research client, first-draft IP manuscript generator, pure-Dart PDF export, and redesigned Material 3 UI.
 - **Test phone:** Nothing Phone (3a) Pro, 8 GB RAM, Android 17, 7 GB free storage.
-- **Dev machine:** MacBook Air M2, 8 GB RAM, VS Code (`8.5 GiB` free before `pub add` / native lib cache).
-- **Bonus test machine:** Windows laptop (Ryzen 5, integrated Radeon, 1 TB HDD, 8 GB RAM).
+- **GitHub repo:** `https://github.com/mahesh6383/ip-clinic` (CI builds Android arm64 release APK).
 
-## Dependencies added (minimal set)
-- `flutter_edge_ai` (`2.9.6`) + `flutter_edge_ai_litertlm` (`1.25.2`): Dart/FFI LiteRT-LM bindings for `.litertlm` on-device inference (used strictly with `.fromFile()`, never `.fromNetwork()`).
-- `path_provider`: locates the OS app support directory for local state storage.
-- `crypto`: SHA-256 checksum verification support for downloaded model files.
-- `material_ui`: Flutter 3.50's standard Material 3 UI library (replaces deprecated `package:flutter/material.dart`).
+## Dependencies added
+- `flutter_edge_ai` (`2.9.6`) + `flutter_edge_ai_litertlm` (`1.25.2`): Dart/FFI LiteRT-LM bindings (strictly `.fromFile()`, never `.fromNetwork()`).
+- `path_provider`: app-private sandbox storage for models, state, and exported PDFs.
+- `crypto`: SHA-256 verification of downloaded `.litertlm` files.
+- `pdf` (`3.14.0`): pure-Dart PDF export for the IP report, first-draft manuscript, and intake sheet.
+- `material_ui`: Flutter 3.50's Material 3 UI library.
 
 ## Done
-- Initialized `git` repository and minimal Android + Flutter CLI toolchain (`Flutter 3.50.1`, `Dart 3.14.0`, `Temurin JDK 17`, `Android SDK 36.0.0`, `adb 37.0.3`).
-- Scaffolded Flutter app (`android`, `macos`, `windows`; `minSdk = 30`, `arm64-v8a`, `proguard-rules.pro` keeping `com.google.ai.edge.litertlm.**`).
-- Built core modules:
-  - `lib/core/egress/egress_gate.dart`: single network gate enforcing **Local only** (default), **Search**, and **Cloud assist**, plus readable audit log.
-  - `lib/core/llm/`: `LlmEngine` interface, `LiteRtLmEngine` (`.fromFile()` only), `FakeLlmEngine` (simulated preview & tests), `ModelCatalog` (`Light` + `Standard` tiers).
-  - `lib/core/guardrails/guardrails.dart`: JSON extraction, retry-once, unsupported figure scrubber (preserves `3(k)` and `SDG 9`), unverified citation stripping, Section 3 default `"unclear"`, document chunker, deterministic patent-search URL builder, mandatory disclaimer.
-  - `lib/core/storage/app_store.dart`: local persistence seam with `deleteEverything()` (ready to swap in encrypted SQLite + OS keystore).
-- Built editable JSON assets:
-  - `assets/config/follow_up_questions.json` (all 6 idea kinds).
-  - `assets/academy/academy_modules.json` (6 offline modules marked `"needs expert review"`, quizzes, glossary).
-- Built all 5 app screens with persistent privacy-mode chip in AppBar:
-  - `Intake` (idea form, dynamic follow-ups, disclosure dates, close work, intake sheet fields, sample-idea loader).
-  - `Analyze` (8-stage pipeline runner, Light-tier heads-up, JSON edit, re-run, guardrail warnings, deterministic patent links).
-  - `Report` (mandatory disclaimer + Markdown report/intake sheet + copy to clipboard).
-  - `Academy` (6 modules, quizzes, completion badge, glossary).
-  - `Settings` (privacy modes, Light/Standard model picker, local `.litertlm` loader with GPU/CPU toggle, `EgressGate` audit log, `Delete everything`).
-- Added `.github/workflows/ci.yml` (single-egress check, `flutter analyze`, `flutter test`, and Android APK / macOS / Windows release build jobs).
-- Verified:
+- **One-tap local model download & auto-setup:**
+  - `lib/core/egress/egress_gate.dart`: added `downloadToFile()` with HTTP Range resume, pause/cancel, explicit confirmation, and audit logging.
+  - `lib/core/llm/model_downloader.dart`: downloads directly into `<appSupport>/models/`, verifies SHA-256 when pinned, promotes `.part` → final file, and clears models on `Delete everything`.
+  - `lib/core/llm/model_manifest.dart`: updated `ModelCatalog` with `Qwen3 0.6B (Light)` (~614 MB, ungated Apache 2.0, one-tap no login), `Gemma 4 E2B (Standard)` (~2.58 GB, SHA-256 pinned, requires free HF read token), and `Gemma 3 1B (Light)` (~557 MB, requires free HF read token).
+  - `lib/features/onboarding/model_setup_panel.dart`: reusable onboarding & settings download/setup card with size disclosure, progress bar, pause/resume, and auto-load.
+- **Safe online research (keywords & DOIs only):**
+  - `lib/core/research/research_client.dart`: OpenAlex keyword search and Crossref DOI verification strictly gated through `EgressGate` (zero idea text leaves the device).
+- **Progressive questioning & IP manuscript drafting:**
+  - `lib/features/intake/intake_screen.dart`: streamlined to just the 4 core fields + category chips + disclosure toggle.
+  - `lib/features/pipeline/pipeline_screen.dart`: human-readable stage cards, Section 3 status pills, dynamic adaptive follow-up questions surfaced *after* Stage 1 (`clarify`), and retrieved literature card with Crossref verification button.
+  - `lib/features/report/manuscript_formatter.dart` + `lib/features/report/pdf_exporter.dart` + `lib/features/report/report_screen.dart`: 3-tab Report workspace (**Manuscript**, **Full Report**, **Intake Sheet**) with pure-Dart **Save PDF** export.
+- **Verified locally:**
   - `flutter analyze`: **0 issues**
-  - `flutter test`: **12 / 12 passed** (`egress_gate_test.dart`, `guardrails_test.dart`, `widget_test.dart`)
-  - Single-egress grep check: **passed**
+  - `flutter test`: **15 / 15 passed** (`egress_gate_test.dart`, `guardrails_test.dart`, `research_and_manuscript_test.dart`, `widget_test.dart`)
+  - Single-`EgressGate` grep check: **passed**
 
 ## Not yet built / not yet tested
-- Not yet built or run on a physical Android phone (`Nothing Phone (3a) Pro` not yet connected to `adb`).
-- Real `gemma-4-E2B-it.litertlm` model has not been downloaded or benchmarked yet.
+- Not yet tested with a real `.litertlm` model on the Nothing Phone (3a) Pro (test both `Qwen3 0.6B` one-tap and `Gemma 4 E2B`).
 - Encrypted SQLite + OS keystore key storage (currently JSON-file-backed `AppStore` seam).
-- DOCX / text PDF document import and PDF / DOCX report export (currently Markdown copy-to-clipboard).
-- Online outbox + OpenAlex/Crossref adapters (Search mode) and user API key storage (Cloud assist).
-- Mentor directory and case submission (later phase).
-- macOS / Windows release builds not yet run in GitHub Actions.
-
-## Open problems
-- First `flutter build apk --debug --target-platform android-arm64` downloaded `ndk/28.2.13676358` (2.8 GB), `platforms/android-35`, and checksum-verified `litertlm-android_arm64.tar.gz` (90 MB), then hit `No space left on device` during `:app:compileFlutterBuildDebug` (**1.0 GiB free** on `/`).
-- Freeing ~1.5–2 GB (or building in GitHub Actions via `.github/workflows/ci.yml`) will complete the APK build immediately since all Gradle/NDK/LiteRT-LM downloads are already cached.
+- DOCX / text PDF input document import & DOCX report export.
+- Android `share_plus` / system save-as picker for exported PDFs (currently saved to app documents directory with full path shown).
+- Cloud assist user API keys (Groq, etc.) and mentor/case submission.
+- macOS and Windows release builds (deferred until Android is ready).
 
 ## Next
-1. Connect Nothing Phone (3a) Pro via USB debugging and test building/installing the APK (`flutter build apk --debug --target-platform android-arm64`).
-2. Push `gemma-4-E2B-it.litertlm` (after explicit confirmation) and record real load time, tokens/sec, peak memory, valid-JSON rate, and output quality on the 5 sample ideas.
-3. Add encrypted SQLite + OS keystore, DOCX/PDF import & export, and OpenAlex/Crossref outbox.
-4. Push repo to GitHub to run `.github/workflows/ci.yml` for Android, macOS, and Windows artifacts.
+1. Download the new Android APK from GitHub Actions (`https://github.com/mahesh6383/ip-clinic/actions`).
+2. Test one-tap `Qwen3 0.6B` download & auto-setup on the Nothing Phone (3a) Pro, run the full 8-stage pipeline, fetch real OpenAlex papers, verify DOIs, and export a PDF manuscript draft.
+3. Add encrypted SQLite + OS keystore, DOCX/PDF import & share sheet, then benchmark `Gemma 4 E2B` quality vs `Qwen3 0.6B`.
