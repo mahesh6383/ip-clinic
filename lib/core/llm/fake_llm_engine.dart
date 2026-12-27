@@ -3,12 +3,10 @@ import 'dart:convert';
 import 'llm_engine.dart';
 import 'model_manifest.dart';
 
-/// Deterministic fake engine used in automated tests and demo/offline preview
-/// when no `.litertlm` weights file is loaded on device.
+/// Deterministic fake engine used in automated tests and demo/offline preview.
 class FakeLlmEngine implements LlmEngine {
   FakeLlmEngine({this.rawOverride});
 
-  /// Optional override returned verbatim (useful for guardrail retry tests).
   final String? Function(LlmRequest request, int callCount)? rawOverride;
 
   ModelSpec? _activeModel;
@@ -70,235 +68,180 @@ class FakeLlmEngine implements LlmEngine {
       case 'clarify':
         return {
           'restatement':
-              'Draft restatement based on the submitted idea description. Please verify wording and missing technical parameters.',
-          'problem':
-              'Problem summary extracted from user input; affected users and operating conditions should be confirmed.',
-          'solution':
-              'High-level description of the proposed approach without adding unstated components.',
-          'technical_effect':
-              'Potential technical effect to verify experimentally against a named baseline.',
+              'This idea aims to solve a practical problem using a focused technical approach. Clarifying the baseline and measurable effect will strengthen the disclosure brief.',
+          'problem': 'Users lack a simple, reliable way to solve the stated problem today.',
+          'solution': 'A targeted system or method implementing the core approach described in the idea.',
+          'technical_effect': 'Potential improvement in reliability, speed, or usability (to verify experimentally).',
           'concepts': [
             {
-              'concept': 'Core mechanism',
-              'synonyms': ['primary module', 'active unit', 'proposed method'],
+              'name': 'Core mechanism',
+              'terms': ['active unit', 'primary method', 'proposed system'],
             },
             {
-              'concept': 'Target context',
-              'synonyms': ['operating environment', 'use case', 'deployment setting'],
+              'name': 'Target problem',
+              'terms': ['operating challenge', 'baseline limitation'],
             },
             {
-              'concept': 'Measured outcome',
-              'synonyms': ['performance metric', 'observed change', 'comparison baseline'],
+              'name': 'Operating context',
+              'terms': ['deployment setting', 'student lab', 'field use'],
             },
           ],
-          'search_queries': [
-            '("core mechanism" OR "primary module") AND ("target context")',
-            '("proposed method") AND ("comparison baseline")',
-            '("active unit") AND ("observed change")',
+          'queries': [
+            'low cost sensor moisture monitoring',
+            'offline document summarization mobile',
+            'automated technical disclosure analysis',
           ],
-          'unclear_points': [
-            'Exact comparison baseline and test conditions are not yet specified.',
-            'Confirm whether any public demo, poster, or repository commit has occurred.',
+          'clarity_flags': [
+            {
+              'issue': 'Baseline comparison is missing.',
+              'ask': 'What existing tool or method does this improve upon, and how did you measure it?',
+            },
+            {
+              'issue': 'Key technical parts are high level.',
+              'ask': 'What are the 2-3 main components, steps, or inputs/outputs involved?',
+            },
           ],
         };
       case 'literature':
         return {
           'themes': [
-            'Existing approaches addressing the stated technical problem.',
-            'Methods evaluated under comparable constraints.',
+            {
+              'name': 'Existing technical approaches',
+              'summary': 'Prior studies examine similar problems using standard sensing, software, or process methods.',
+              'refs': [1],
+            },
           ],
-          'gaps_to_verify': [
-            'Whether prior academic work covers the exact operating conditions described.',
-            'Whether trade-offs in cost, complexity, or reliability remain unaddressed.',
+          'gaps': [
+            {
+              'text': 'Whether existing work covers the exact low-cost or offline operating constraints.',
+              'refs': [1],
+            },
           ],
-          'closest_papers': [],
-          'coverage_note':
-              'Local-only preview: no OpenAlex search was performed. Only user-supplied references (if any) are included.',
+          'closest': [
+            {'ref': 1, 'why': 'Addresses a closely related problem domain — check methodology carefully.'},
+          ],
+          'coverage_note': 'Verify retrieved references directly; preview mode uses placeholder summaries unless real papers are fetched.',
         };
       case 'priorart':
         return {
-          'classification_codes_to_verify': [
-            'Verify relevant IPC/CPC subgroup codes using keyword search on Espacenet.',
+          'ipc_hints': [
+            {'code': 'G06F', 'meaning': 'Electric digital data processing (verify exact subgroup)', 'confidence': 'low'},
+            {'code': 'G01N', 'meaning': 'Investigating or analysing materials (verify fit)', 'confidence': 'low'},
           ],
-          'boolean_queries': [
-            '("core mechanism" OR "primary module") AND ("target context")',
-            '("proposed method") AND ("technical effect")',
-            '("operating environment") AND ("baseline")',
+          'search_strings': [
+            {'label': 'Broad technical search', 'query': '("core mechanism" OR "sensor") AND ("monitoring" OR "advisor")'},
+            {'label': 'Method + context', 'query': '("offline" OR "low-cost") AND ("portable" OR "mobile")'},
+            {'label': 'Problem-focused', 'query': '("baseline limitation" OR "accuracy") AND ("automated")'},
           ],
-          'what_to_look_for': [
-            'Claims describing the same structural combination or workflow steps.',
-            'Earlier academic disclosures, theses, or open-source releases predating filing.',
+          'look_for': [
+            'Claims describing the same combination of components or steps.',
+            'Earlier theses, preprints, or open-source repositories.',
           ],
+          'claim_words': ['apparatus', 'method', 'system', 'configured to', 'comprising'],
         };
       case 'market':
         return {
-          'user_segments': [
-            'Primary campus or early-stage users experiencing the stated problem.',
-            'Institutional buyers or labs evaluating practical alternatives.',
+          'segments': [
+            {
+              'name': 'Campus & early-stage users',
+              'need': 'Practical, affordable tools that work reliably without complex setup.',
+              'why_they_care': 'Saves time and reduces errors in day-to-day workflows.',
+            },
+            {
+              'name': 'Institutional labs & incubators',
+              'need': 'Repeatable, auditable workflows that can be shared with mentors.',
+              'why_they_care': 'Improves quality of early-stage project documentation.',
+            },
           ],
           'alternatives': [
-            'Current manual workflow or existing commercial tools named by the user.',
+            {
+              'type': 'Manual workflow',
+              'examples_to_look_up': 'Spreadsheets, forms, generic note apps',
+              'gap': 'Slow and easy to miss key IP or disclosure steps.',
+            },
           ],
           'demand_signals_to_check': [
-            'Willingness of target users to run a short pilot.',
-            'Recurring pain frequency documented during user interviews.',
+            {'signal': 'Repeat usage in pilot groups', 'where_to_check': 'Campus labs or student clubs'},
           ],
-          'barriers': [
-            'Switching effort from existing tools.',
-            'Standards, safety, or institutional approval requirements to verify.',
-          ],
-          'business_models': [
-            'Licensing to an industry partner or university spin-out.',
-            'Direct service or product offering (validate after IP review).',
-          ],
-          'questions_to_ask': [
-            'How are target users solving this today and what fails most often?',
-            'Who controls the budget and approval process for adoption?',
+          'adoption_barriers': ['Switching effort from existing tools', 'Trust in data privacy'],
+          'business_model_options': ['University licensing', 'Subscription for incubators'],
+          'validate_next': [
+            'Ask 5 target users how they handle this problem today.',
+            'Ask which part takes the most time or fails most often.',
           ],
         };
       case 'significance':
         return {
           'why_it_matters':
-              'Potentially improves how the target group handles the stated problem, subject to real-world validation.',
-          'who_benefits': [
-            'End users experiencing the problem directly.',
-            'Researchers or institutions supporting deployment.',
+              'Making early-stage innovation guidance private and structured may help more students move from rough idea to expert-ready documentation.',
+          'who_benefits': ['Student inventors', 'Campus researchers', 'IP mentors'],
+          'timeliness': ['Growing interest in privacy-preserving on-device tools to verify'],
+          'sdg': [
+            {'number': 9, 'goal': 'Industry, Innovation and Infrastructure', 'link': 'Supports early-stage technical innovation.'},
           ],
-          'un_sdgs': [
-            'SDG 9: Industry, Innovation and Infrastructure (verify fit)',
+          'policy_hooks': [
+            {'area': 'Institutional IPR policy', 'note': 'Verify current campus filing and ownership rules.'},
           ],
-          'policy_areas_to_verify': [
-            'Applicable national safety, data, or institutional IP guidelines.',
-          ],
-          'impact_measures': [
-            'Reliability, usability, or efficiency compared with a documented baseline.',
-          ],
-          'unintended_effects': [
-            'Accessibility gaps if deployment depends on specialized hardware or training.',
-          ],
+          'impact_to_measure': ['Time to prepare an intake sheet', 'Number of verified prior-art checks logged'],
+          'unintended_effects': ['Over-reliance on automated drafts without expert review'],
         };
       case 'risks':
         return {
-          'section_3_checklist': [
-            {
-              'clause': '3(a)',
-              'label': 'Frivolous or against natural laws',
-              'status': 'unlikely',
-              'reason': 'Appears grounded in plausible engineering principles; verify with an expert.',
-            },
-            {
-              'clause': '3(b)',
-              'label': 'Public order, morality, health or environment',
-              'status': 'unclear',
-              'reason': 'Safety and environmental impact details are not yet documented.',
-            },
-            {
-              'clause': '3(c)',
-              'label': 'Mere discovery or abstract theory',
-              'status': 'unclear',
-              'reason': 'Confirm the concrete technical implementation beyond an abstract concept.',
-            },
-            {
-              'clause': '3(d)',
-              'label': 'New form or use of known substance without enhanced efficacy',
-              'status': 'unclear',
-              'reason': 'Needs confirmation of whether known substances or comparative data apply.',
-            },
-            {
-              'clause': '3(e)',
-              'label': 'Mere admixture',
-              'status': 'unclear',
-              'reason': 'If combining known parts/materials, document any synergistic technical effect.',
-            },
-            {
-              'clause': '3(f)',
-              'label': 'Mere rearrangement of known devices',
-              'status': 'possible',
-              'reason': 'Verify whether components interact to produce a new combined technical function.',
-            },
-            {
-              'clause': '3(h)',
-              'label': 'Agriculture or horticulture method',
-              'status': 'unclear',
-              'reason': 'Confirm whether the process falls outside agricultural/horticultural methods.',
-            },
-            {
-              'clause': '3(i)',
-              'label': 'Medical or surgical treatment method',
-              'status': 'unclear',
-              'reason': 'Confirm no diagnosis/treatment method on humans or animals is claimed.',
-            },
-            {
-              'clause': '3(j)',
-              'label': 'Plants, animals, seeds, biological processes',
-              'status': 'unclear',
-              'reason': 'Check applicability if any biological materials are involved.',
-            },
-            {
-              'clause': '3(k)',
-              'label': 'Maths, business method, software per se, algorithm',
-              'status': 'possible',
-              'reason': 'If software/AI is central, describe its concrete technical effect and system interaction.',
-            },
-            {
-              'clause': '3(m)',
-              'label': 'Mental act or game scheme',
-              'status': 'unlikely',
-              'reason': 'Does not appear to be purely a mental act or game rule.',
-            },
-            {
-              'clause': '3(p)',
-              'label': 'Traditional knowledge',
-              'status': 'unclear',
-              'reason': 'Verify whether any element draws on traditional knowledge or TKDL records.',
-            },
+          'section3': [
+            {'id': '3(a)', 'flag': 'unlikely', 'why': 'Grounded in practical engineering concepts; verify details.'},
+            {'id': '3(b)', 'flag': 'unclear', 'why': 'Check safety and environmental impacts before deployment.'},
+            {'id': '3(c)', 'flag': 'unclear', 'why': 'Ensure concrete implementation is described beyond abstract theory.'},
+            {'id': '3(d)', 'flag': 'unclear', 'why': 'Verify whether known substances require comparative efficacy data.'},
+            {'id': '3(e)', 'flag': 'unclear', 'why': 'Document synergistic effect if combining known parts or materials.'},
+            {'id': '3(f)', 'flag': 'possible', 'why': 'Check whether parts interact to yield a new combined function.'},
+            {'id': '3(h)', 'flag': 'unclear', 'why': 'Confirm the claim is not a pure agricultural method.'},
+            {'id': '3(i)', 'flag': 'unclear', 'why': 'Confirm no medical/surgical treatment method is claimed.'},
+            {'id': '3(j)', 'flag': 'unclear', 'why': 'Check if any biological materials or seeds are involved.'},
+            {'id': '3(k)', 'flag': 'possible', 'why': 'For software/AI, highlight the concrete technical effect.'},
+            {'id': '3(m)', 'flag': 'unlikely', 'why': 'Not purely a mental act or game scheme.'},
+            {'id': '3(p)', 'flag': 'unclear', 'why': 'Check whether any traditional knowledge sources apply.'},
           ],
           'technical_risks': [
-            'Performance outside controlled lab conditions is not yet verified.',
+            {'risk': 'Unverified field performance', 'mitigation': 'Run repeatable tests against a named baseline.'},
           ],
-          'weak_points_with_fixes': [
-            {
-              'weak_point': 'Missing comparison against a baseline.',
-              'fix': 'Record repeatable test measurements against the closest existing method.',
-            },
+          'weak_points': [
+            {'point': 'High-level description lacks measurable effect', 'fix': 'Add test conditions and observed improvements.'},
           ],
-          'ethics': [
-            'Check institutional ethics, biosafety, or data-privacy approvals before testing.',
-          ],
-          'fto_pointers': [
-            'Review third-party component licences, datasets, and active patents before commercial use.',
-          ],
+          'ethical_regulatory': ['Check campus ethics, data privacy, and safety approvals.'],
+          'freedom_to_operate': ['Review third-party component and dataset licences before commercial use.'],
         };
       case 'review':
         return {
-          'reference_check_note':
-              'Local-only preview: Crossref verification was skipped because no network request is allowed in Local only mode.',
-          'unsupported_or_overconfident_claims': [
-            'Avoid claiming uniqueness or market success before completing prior-art search and user testing.',
+          'issues': [
+            {
+              'stage': 'clarify',
+              'issue': 'Baseline comparison is not yet documented.',
+              'severity': 'medium',
+              'fix': 'Add the closest existing method and measured difference.',
+            },
           ],
-          'missing_information': [
-            'Baseline comparison data.',
-            'Exact dates of any public disclosures (posters, repos, talks, papers).',
-            'Contributor roles and third-party software/dataset licences.',
+          'overconfident_phrases': ['Avoid saying "unique" or "first of its kind" without a full prior-art search.'],
+          'missing_info': [
+            'Baseline test measurements',
+            'Exact public disclosure dates',
+            'Contributor roles and third-party licences',
           ],
-          'confidence': 'low',
+          'overall_confidence': 'low',
+          'confidence_reason': 'Key test data and disclosure dates still need confirmation before filing.',
         };
       case 'polish':
         return {
-          'title': 'Draft Working Title (review before filing)',
-          'problem': 'Confirmed problem statement from intake.',
-          'solution': 'Confirmed solution overview from intake.',
-          'technical_effect': 'Documented technical effect to verify experimentally.',
-          'what_may_be_new': [
-            'Candidate distinguishing aspects to review with an IP professional.',
-          ],
-          'keywords': ['innovation', 'technical effect', 'prototype'],
-          'disclosure_status': 'Confirm whether any public disclosure has occurred.',
-          'before_filing_checklist': [
-            'Complete prior-art search across Google Patents, Lens, Espacenet, and Indian patent search.',
-            'Confirm co-inventors, supervisor, funding, and institutional IP policy obligations.',
-            'List all software, hardware, and dataset licences used.',
-            'Review draft with a qualified IP expert before any public disclosure.',
+          'title': 'Draft Invention Disclosure (verify before filing)',
+          'problem_statement': 'Confirmed problem statement summarized from the intake brief.',
+          'solution_summary': 'Clear high-level description of the proposed technical approach.',
+          'technical_effect': 'Potential technical effect to verify experimentally against a baseline.',
+          'what_may_be_new': 'Candidate distinguishing features to check against prior art with an IP expert.',
+          'keywords': ['innovation', 'technical effect', 'prototype', 'disclosure'],
+          'stage_and_disclosure': 'Confirm exact stage and whether any public disclosure occurred.',
+          'fill_before_filing': [
+            'Complete prior-art search across patent databases',
+            'Confirm co-inventors, funding, and institutional IP policy',
+            'Attach baseline measurements and licence list',
           ],
         };
       default:

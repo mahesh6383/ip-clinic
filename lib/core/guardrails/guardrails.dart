@@ -156,20 +156,22 @@ class Guardrails {
     // 3. Section 3 items default to "unclear" when missing or invalid.
     if (stageId == 'risks') {
       final existing = <String, Map<String, dynamic>>{};
-      final rawList = data['section_3_checklist'];
+      final rawList = data['section3'] ?? data['section_3_checklist'];
       if (rawList is List) {
         for (final entry in rawList) {
           if (entry is Map) {
-            final clause = (entry['clause'] ?? '').toString().trim();
-            final statusRaw = (entry['status'] ?? '').toString().trim().toLowerCase();
+            final clause = (entry['id'] ?? entry['clause'] ?? '').toString().trim();
+            final statusRaw = (entry['flag'] ?? entry['status'] ?? '').toString().trim().toLowerCase();
             final status = const {'unlikely', 'possible', 'unclear'}.contains(statusRaw)
                 ? statusRaw
                 : 'unclear';
             existing[clause] = {
+              'id': clause,
               'clause': clause,
-              'label': (entry['label'] ?? '').toString(),
+              'flag': status,
               'status': status,
-              'reason': (entry['reason'] ?? 'Not assessed — verify against the Act.').toString(),
+              'why': (entry['why'] ?? entry['reason'] ?? 'Not assessed — verify against the Act.').toString(),
+              'reason': (entry['why'] ?? entry['reason'] ?? 'Not assessed — verify against the Act.').toString(),
             };
           }
         }
@@ -180,25 +182,31 @@ class Guardrails {
         final match = existing[item.clause];
         if (match != null) {
           normalized.add({
+            'id': item.clause,
             'clause': item.clause,
             'label': item.label,
+            'flag': match['flag'],
             'status': match['status'],
+            'why': match['why'],
             'reason': match['reason'],
           });
         } else {
           defaulted += 1;
           normalized.add({
+            'id': item.clause,
             'clause': item.clause,
             'label': item.label,
+            'flag': 'unclear',
             'status': 'unclear',
-            'reason': 'Not assessed by the model — defaulted to unclear.',
+            'why': 'Not assessed — defaulted to unclear.',
+            'reason': 'Not assessed — defaulted to unclear.',
           });
         }
       }
       if (defaulted > 0) {
         warnings.add('Defaulted $defaulted unassessed Section 3 item(s) to "unclear".');
       }
-      data['section_3_checklist'] = normalized;
+      data['section3'] = normalized;
     }
 
     // 4. Always stamp disclaimer.

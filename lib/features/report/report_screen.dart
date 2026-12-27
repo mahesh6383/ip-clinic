@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../app/app_controller.dart';
 import '../../core/guardrails/guardrails.dart';
+import '../intake/idea_models.dart';
 import 'manuscript_formatter.dart';
-import 'report_formatter.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key, required this.controller});
@@ -15,44 +15,7 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  late final TextEditingController _applicant;
-  late final TextEditingController _coInventors;
-  late final TextEditingController _funding;
-  late final TextEditingController _sponsors;
-  late final TextEditingController _licences;
-  late final TextEditingController _helpNeeded;
   bool _savingPdf = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final i = widget.controller.idea;
-    _applicant = TextEditingController(text: i.applicantAndSupervisor);
-    _coInventors = TextEditingController(text: i.coInventorsAndCollaborators);
-    _funding = TextEditingController(text: i.courseworkOrFunding);
-    _sponsors = TextEditingController(text: i.resourcesAndSponsors);
-    _licences = TextEditingController(text: i.softwareAndDatasetLicences);
-    _helpNeeded = TextEditingController(text: i.helpNeeded);
-  }
-
-  @override
-  void dispose() {
-    for (final c in [_applicant, _coInventors, _funding, _sponsors, _licences, _helpNeeded]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _saveIntake() async {
-    final i = widget.controller.idea
-      ..applicantAndSupervisor = _applicant.text.trim()
-      ..coInventorsAndCollaborators = _coInventors.text.trim()
-      ..courseworkOrFunding = _funding.text.trim()
-      ..resourcesAndSponsors = _sponsors.text.trim()
-      ..softwareAndDatasetLicences = _licences.text.trim()
-      ..helpNeeded = _helpNeeded.text.trim();
-    await widget.controller.saveIdea(i);
-  }
 
   Future<void> _exportPdf() async {
     setState(() => _savingPdf = true);
@@ -72,18 +35,21 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
+  void _copy(BuildContext context, String text, String label) {
+    Clipboard.setData(ClipboardData(text: text));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Copied $label'), duration: const Duration(seconds: 2)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.controller;
+    final R = ctrl.stageResults;
+    final cs = Theme.of(context).colorScheme;
     final manuscript = ManuscriptFormatter.buildDraft(
       idea: ctrl.idea,
-      stageResults: ctrl.stageResults,
-      retrievedPapers: ctrl.retrievedPapers,
-    );
-    final reportMd = ReportFormatter.buildMarkdownReport(
-      idea: ctrl.idea,
-      stageResults: ctrl.stageResults,
-      patentKeywords: ctrl.extractKeywordsForPatentLinks(),
+      stageResults: R,
       retrievedPapers: ctrl.retrievedPapers,
     );
 
@@ -92,61 +58,99 @@ class _ReportScreenState extends State<ReportScreen> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+            child: Row(
               children: [
+                Expanded(
+                  child: Text(
+                    ctrl.idea.workingTitle.isEmpty ? 'Live Report' : ctrl.idea.workingTitle,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 FilledButton.icon(
                   onPressed: _savingPdf ? null : _exportPdf,
                   icon: _savingPdf
                       ? const SizedBox(
-                          width: 16,
-                          height: 16,
+                          width: 15,
+                          height: 15,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.picture_as_pdf_outlined),
-                  label: Text(_savingPdf ? 'Creating PDF...' : 'Save PDF'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: reportMd));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Copied full report Markdown')),
-                    );
-                  },
-                  icon: const Icon(Icons.copy),
-                  label: const Text('Copy Markdown'),
+                      : const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                  label: Text(_savingPdf ? 'Saving...' : 'Save PDF'),
                 ),
               ],
             ),
           ),
           const TabBar(
             tabs: [
-              Tab(text: 'Manuscript'),
-              Tab(text: 'Full Report'),
+              Tab(text: 'Brief'),
               Tab(text: 'Intake Sheet'),
+              Tab(text: 'Manuscript'),
             ],
           ),
           Expanded(
             child: TabBarView(
               children: [
-                _DocumentView(text: manuscript),
-                _DocumentView(text: reportMd),
+                // Tab 1: Live human-readable 8-section Brief
                 ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                   children: [
-                    const Text(
-                      'Complete these details before handing your disclosure draft to an IP office or patent agent.',
-                      style: TextStyle(fontSize: 13),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'Research support, not legal advice. Nothing here says your idea is new, patentable or free to use. Verify every source with an IP expert.',
+                        style: TextStyle(fontSize: 12),
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    _field(_applicant, 'Applicant and supervisor'),
-                    _field(_coInventors, 'Co-inventors and external collaborators'),
-                    _field(_funding, 'Links to coursework, employment or funding'),
-                    _field(_sponsors, 'Organisation resources and sponsors'),
-                    _field(_licences, 'Software and datasets with licences'),
-                    _field(_helpNeeded, 'Help needed'),
+                    _buildOverviewCard(context, R['clarify']),
+                    _buildLiteratureCard(context, ctrl, R['literature']),
+                    _buildPriorArtCard(context, ctrl, R['priorart']),
+                    _buildMarketCard(context, R['market']),
+                    _buildSignificanceCard(context, R['significance']),
+                    _buildRisksCard(context, ctrl.idea, R['risks']),
+                    _buildReviewCard(context, R['review']),
+                  ],
+                ),
+
+                // Tab 2: Polished Intake Sheet with per-field Copy buttons
+                _buildPolishedIntakeTab(context, ctrl, R['polish'], cs),
+
+                // Tab 3: Live First-Draft IP Manuscript
+                ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                  children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _copy(context, manuscript, 'manuscript draft'),
+                        icon: const Icon(Icons.copy, size: 16),
+                        label: const Text('Copy draft'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: cs.outlineVariant),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: SelectableText(
+                          manuscript,
+                          style: const TextStyle(fontSize: 13.5, height: 1.48),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -157,56 +161,347 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _field(TextEditingController c, String label) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TextField(
-          controller: c,
-          maxLines: 2,
-          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
-          onChanged: (_) => _saveIntake(),
+  Widget _sectionCard(BuildContext context, String title, String sub, Widget body) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: cs.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Text(sub, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 10),
+            body,
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _pending(String label) => Text(
+        '$label — run the pipeline to fill this section live.',
+        style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 13),
       );
-}
 
-class _DocumentView extends StatelessWidget {
-  const _DocumentView({required this.text});
-  final String text;
+  Widget _sub(String text) => Padding(
+        padding: const EdgeInsets.only(top: 10, bottom: 4),
+        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+      );
 
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            color: Colors.amber.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(12),
+  Widget _buildOverviewCard(BuildContext context, StageResult? res) {
+    if (res == null || res.status != StageStatus.done) {
+      return _sectionCard(context, '1. Overview', 'Your idea, restated clearly', _pending('Waiting for Step 1'));
+    }
+    final d = res.data;
+    return _sectionCard(
+      context,
+      '1. Overview',
+      'Your idea, restated clearly',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if ((d['restatement'] ?? '').toString().isNotEmpty)
+            Text(d['restatement'].toString(), style: const TextStyle(fontSize: 13.5, height: 1.4)),
+          _sub('Problem'),
+          Text((d['problem'] ?? 'Not stated').toString(), style: const TextStyle(fontSize: 13)),
+          _sub('Solution'),
+          Text((d['solution'] ?? 'Not stated').toString(), style: const TextStyle(fontSize: 13)),
+          _sub('Technical effect'),
+          Text((d['technical_effect'] ?? 'Not stated').toString(), style: const TextStyle(fontSize: 13)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLiteratureCard(BuildContext context, AppController ctrl, StageResult? res) {
+    if (res == null || res.status != StageStatus.done) {
+      return _sectionCard(context, '2. Literature review', 'Real papers from OpenAlex', _pending('Waiting for Step 2'));
+    }
+    final d = res.data;
+    final themes = (d['themes'] as List? ?? const []).whereType<Map>();
+    return _sectionCard(
+      context,
+      '2. Literature review',
+      'Linked to real retrieved papers',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final t in themes) ...[
+            Text('• ${t['name']}: ${t['summary']}', style: const TextStyle(fontSize: 13)),
+            const SizedBox(height: 4),
+          ],
+          if (ctrl.retrievedPapers.isNotEmpty) ...[
+            _sub('References (OpenAlex)'),
+            for (var i = 0; i < ctrl.retrievedPapers.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  '[${i + 1}] ${ctrl.retrievedPapers[i].toCitationLine()}${ctrl.retrievedPapers[i].verifiedByCrossref ? ' [Crossref ✓]' : ''}',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+          ] else
+            const Text(
+              'No online papers attached yet. Use "Fetch real papers" on the Pipeline tab to retrieve OpenAlex sources.',
+              style: TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPriorArtCard(BuildContext context, AppController ctrl, StageResult? res) {
+    final links = Guardrails.buildPatentSearchLinks(ctrl.extractKeywordsForPatentLinks());
+    if (res == null || res.status != StageStatus.done) {
+      return _sectionCard(context, '3. Prior-art search plan', 'Search strings & patent databases', _pending('Waiting for Step 3'));
+    }
+    final d = res.data;
+    final strings = (d['search_strings'] as List? ?? const []).whereType<Map>();
+    return _sectionCard(
+      context,
+      '3. Prior-art search plan',
+      'A plan for your own search',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final s in strings) ...[
+            _sub((s['label'] ?? 'Search string').toString()),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    (s['query'] ?? '').toString(),
+                    style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.copy, size: 17),
+                  onPressed: () => _copy(context, (s['query'] ?? '').toString(), 'search string'),
+                ),
+              ],
+            ),
+          ],
+          _sub('Search databases'),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: links.entries
+                .map(
+                  (e) => ActionChip(
+                    avatar: const Icon(Icons.copy, size: 14),
+                    label: Text(e.key, style: const TextStyle(fontSize: 12)),
+                    onPressed: () => _copy(context, e.value, '${e.key} link'),
+                  ),
+                )
+                .toList(),
           ),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMarketCard(BuildContext context, StageResult? res) {
+    if (res == null || res.status != StageStatus.done) {
+      return _sectionCard(context, '4. Market & demand', 'Qualitative framework (no figures)', _pending('Waiting for Step 4'));
+    }
+    final d = res.data;
+    final segs = (d['segments'] as List? ?? const []).whereType<Map>();
+    final next = (d['validate_next'] as List? ?? const []).map((e) => e.toString());
+    return _sectionCard(
+      context,
+      '4. Market & demand',
+      'No market figures shown on purpose',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final s in segs)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('• ${s['name']}: ${s['need']}', style: const TextStyle(fontSize: 13)),
+            ),
+          if (next.isNotEmpty) ...[
+            _sub('Ask real people next'),
+            for (final q in next) Text('• $q', style: const TextStyle(fontSize: 12.5)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSignificanceCard(BuildContext context, StageResult? res) {
+    if (res == null || res.status != StageStatus.done) {
+      return _sectionCard(context, '5. Significance & impact', 'Why it may matter & SDGs', _pending('Waiting for Step 5'));
+    }
+    final d = res.data;
+    final sdgs = (d['sdg'] as List? ?? const []).whereType<Map>();
+    return _sectionCard(
+      context,
+      '5. Significance & impact',
+      'Why it may matter and how to show it',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text((d['why_it_matters'] ?? '').toString(), style: const TextStyle(fontSize: 13)),
+          if (sdgs.isNotEmpty) ...[
+            _sub('UN Sustainable Development Goals'),
+            for (final s in sdgs)
+              Text('• SDG ${s['number']}: ${s['goal']} — ${s['link']}', style: const TextStyle(fontSize: 12.5)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRisksCard(BuildContext context, IdeaInput idea, StageResult? res) {
+    if (res == null || res.status != StageStatus.done) {
+      return _sectionCard(context, '6. Risks & Section 3', 'Patents Act, 1970 checklist', _pending('Waiting for Step 6'));
+    }
+    final d = res.data;
+    final list = (d['section3'] ?? d['section_3_checklist'] ?? const []) as List;
+    return _sectionCard(
+      context,
+      '6. Risks & Section 3 checklist',
+      'Signals to discuss with an IP expert — not legal conclusions',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final entry in list.whereType<Map>()) ...[
+            Builder(builder: (_) {
+              final flag = (entry['flag'] ?? entry['status'] ?? 'unclear').toString();
+              final color = switch (flag) {
+                'unlikely' => Colors.green,
+                'possible' => Colors.orange,
+                _ => Colors.blueGrey,
+              };
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 44,
+                      child: Text(
+                        (entry['id'] ?? entry['clause'] ?? '').toString(),
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(flag, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+                    ),
+                    Expanded(
+                      child: Text(
+                        (entry['why'] ?? entry['reason'] ?? '').toString(),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReviewCard(BuildContext context, StageResult? res) {
+    if (res == null || res.status != StageStatus.done) {
+      return _sectionCard(context, '7. Critical review', 'Checks references & confidence', _pending('Waiting for Step 7'));
+    }
+    final d = res.data;
+    final conf = (d['overall_confidence'] ?? d['confidence'] ?? 'low').toString();
+    final missing = (d['missing_info'] ?? d['missing_information'] ?? const []) as List;
+    return _sectionCard(
+      context,
+      '7. Critical review',
+      'Confidence check & missing details',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Icon(Icons.info_outline, size: 18),
-              SizedBox(width: 8),
-              Expanded(child: Text(kMandatoryDisclaimer, style: TextStyle(fontSize: 12))),
+              const Text('Confidence: ', style: TextStyle(fontWeight: FontWeight.w700)),
+              Chip(label: Text(conf), visualDensity: VisualDensity.compact),
             ],
           ),
-        ),
-        Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: SelectableText(
-              text,
-              style: const TextStyle(fontSize: 13.5, height: 1.45),
+          if ((d['confidence_reason'] ?? '').toString().isNotEmpty)
+            Text(d['confidence_reason'].toString(), style: const TextStyle(fontSize: 13)),
+          if (missing.isNotEmpty) ...[
+            _sub('Missing before filing'),
+            for (final m in missing) Text('• $m', style: const TextStyle(fontSize: 12.5)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPolishedIntakeTab(
+    BuildContext context,
+    AppController ctrl,
+    StageResult? polishRes,
+    ColorScheme cs,
+  ) {
+    final p = polishRes?.data ?? const <String, dynamic>{};
+    final fields = <(String, String)>[
+      ('Title', (p['title'] ?? ctrl.idea.workingTitle).toString()),
+      ('Problem statement', (p['problem_statement'] ?? ctrl.idea.problem).toString()),
+      ('Solution summary', (p['solution_summary'] ?? ctrl.idea.solution).toString()),
+      ('Technical effect', (p['technical_effect'] ?? '').toString()),
+      ('What may be new (verify)', (p['what_may_be_new'] ?? '').toString()),
+      ('Keywords', (p['keywords'] is List) ? (p['keywords'] as List).join(', ') : ''),
+      (
+        'Prior art known',
+        (p['prior_art_known'] is List) ? (p['prior_art_known'] as List).join('\n') : ''
+      ),
+      ('Stage & disclosure', (p['stage_and_disclosure'] ?? '${ctrl.idea.stage} • public: ${ctrl.idea.alreadyPublic}').toString()),
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      children: [
+        for (final f in fields)
+          if (f.$2.trim().isNotEmpty)
+            Card(
+              elevation: 0,
+              margin: const EdgeInsets.only(bottom: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: cs.outlineVariant),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(f.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.copy, size: 17),
+                          onPressed: () => _copy(context, f.$2, f.$1),
+                        ),
+                      ],
+                    ),
+                    SelectableText(f.$2, style: const TextStyle(fontSize: 13.5, height: 1.4)),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
       ],
     );
   }

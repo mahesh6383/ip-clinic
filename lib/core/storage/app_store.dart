@@ -131,6 +131,14 @@ class AppStore {
     await _save();
   }
 
+  Map<String, dynamic> get academyState =>
+      Map<String, dynamic>.from(_data['academyState'] as Map? ?? const {});
+
+  Future<void> setAcademyState(Map<String, dynamic> state) async {
+    _data['academyState'] = state;
+    await _save();
+  }
+
   /// "Delete everything" removes stored data, logs, and local state file.
   Future<void> deleteEverything() async {
     _data = {};

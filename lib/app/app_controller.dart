@@ -17,38 +17,69 @@ import '../features/pipeline/stage_definitions.dart';
 import '../features/report/manuscript_formatter.dart';
 import '../features/report/pdf_exporter.dart';
 
+class AcademyLesson {
+  const AcademyLesson({required this.heading, required this.paragraphs, required this.points});
+  final String heading;
+  final List<String> paragraphs;
+  final List<String> points;
+}
+
+class AcademyClassifyItem {
+  const AcademyClassifyItem({required this.text, required this.answerIndex, required this.why});
+  final String text;
+  final int answerIndex;
+  final String why;
+}
+
+class AcademyActivity {
+  const AcademyActivity({
+    required this.type,
+    required this.title,
+    required this.intro,
+    this.options = const [],
+    this.classifyItems = const [],
+    this.orderItems = const [],
+    this.why = '',
+  });
+  final String type; // classify | order | builder
+  final String title;
+  final String intro;
+  final List<String> options;
+  final List<AcademyClassifyItem> classifyItems;
+  final List<String> orderItems;
+  final String why;
+}
+
 class AcademyQuizItem {
   const AcademyQuizItem({
     required this.question,
     required this.options,
     required this.answerIndex,
+    required this.why,
   });
   final String question;
   final List<String> options;
   final int answerIndex;
+  final String why;
 }
 
 class AcademyModule {
   const AcademyModule({
     required this.id,
     required this.title,
-    required this.status,
-    required this.summary,
-    required this.content,
+    required this.mins,
+    required this.blurb,
+    required this.lessons,
+    required this.activity,
     required this.quiz,
   });
   final String id;
   final String title;
-  final String status;
-  final String summary;
-  final List<String> content;
+  final int mins;
+  final String blurb;
+  final List<AcademyLesson> lessons;
+  final AcademyActivity activity;
   final List<AcademyQuizItem> quiz;
-}
-
-class GlossaryEntry {
-  const GlossaryEntry({required this.term, required this.definition});
-  final String term;
-  final String definition;
 }
 
 class AppController extends ChangeNotifier {
@@ -71,7 +102,7 @@ class AppController extends ChangeNotifier {
   LlmEngine get llmEngine => _llmEngine;
   ModelSpec selectedModelSpec = ModelCatalog.qwen306bLight;
   LlmBackend selectedBackend = LlmBackend.auto;
-  String modelLoadStatus = 'Preview mode active — tap "Set up local model" to run on-device AI.';
+  String modelLoadStatus = 'Preview mode active — download a local model for real on-device AI.';
   bool isModelLoading = false;
   bool isRealModelInstalled = false;
   bool isRealModelLoaded = false;
@@ -87,16 +118,27 @@ class AppController extends ChangeNotifier {
   bool isSearchingPapers = false;
   String? researchStatus;
 
+  // Idea & automated 8-stage pipeline state
   IdeaInput idea = IdeaInput();
   Map<String, String> kindLabels = {};
   Map<String, List<FollowUpQuestion>> questionsByKind = {};
   Map<String, StageResult> stageResults = {};
-  List<AcademyModule> academyModules = [];
-  List<GlossaryEntry> glossary = [];
-  Set<String> completedModules = {};
-
-  bool isRunningAll = false;
+  bool isRunningPipeline = false;
+  bool pipelinePausedForQuestions = false;
+  String pipelineStatusNote = '';
+  int activeStageIndex = -1;
+  List<FollowUpQuestion> pendingQuestions = [];
   int _sampleIdeaIndex = 0;
+
+  // Gamified Academy LMS state
+  List<AcademyModule> academyModules = [];
+  int academyPassScore = 3;
+  int academyXp = 0;
+  Map<String, Set<int>> academyLessonsDone = {};
+  Set<String> academyActivitiesDone = {};
+  Map<String, int> academyBestQuiz = {};
+  Set<String> completedModules = {};
+  String certificateName = '';
 
   bool get onboardingDone => store.onboardingDone;
 
@@ -116,12 +158,89 @@ class AppController extends ChangeNotifier {
       (k, v) => MapEntry(k, StageResult.fromJson(Map<String, dynamic>.from(v as Map))),
     );
     retrievedPapers = store.retrievedPapers.map(PaperRecord.fromJson).toList();
-    completedModules = store.completedAcademyModules.toSet();
+    _loadAcademyState(store.academyState);
 
     await _loadBundledConfigs();
     if (checkDiskModel) {
       await _checkInstalledModelOnDisk();
     }
+    notifyListeners();
+  }
+
+  void _loadAcademyState(Map<String, dynamic> st) {
+    academyXp = st['xp'] as int? ?? 0;
+    certificateName = st['certName'] as String? ?? '';
+    completedModules = Set<String>.from(
+      st['completedModules'] as List? ?? store.completedAcademyModules,
+    );
+    academyActivitiesDone = Set<String>.from(st['activitiesDone'] as List? ?? const []);
+    final best = st['bestQuiz'] as Map? ?? const {};
+    academyBestQuiz = best.map((k, v) => MapEntry(k.toString(), (v as num).toInt()));
+    final lessons = st['lessonsDone'] as Map? ?? const {};
+    academyLessonsDone = lessons.map(
+      (k, v) => MapEntry(k.toString(), Set<int>.from((v as List).map((e) => (e as num).toInt()))),
+    );
+  }
+
+  Future<void> _saveAcademyState() async {
+    await store.setAcademyState({
+      'xp': academyXp,
+      'certName': certificateName,
+      'completedModules': completedModules.toList(),
+      'activitiesDone': academyActivitiesDone.toList(),
+      'bestQuiz': academyBestQuiz,
+      'lessonsDone': academyLessonsDone.map((k, v) => MapEntry(k, v.toList())),
+    });
+    await store.setCompletedAcademyModules(completedModules.toList());
+  }
+
+  Future<void> completeAcademyLesson(String moduleId, int lessonIdx) async {
+    final set = academyLessonsDone.putIfAbsent(moduleId, () => <int>{});
+    if (set.add(lessonIdx)) {
+      academyXp += 10;
+      await _saveAcademyState();
+      notifyListeners();
+    }
+  }
+
+  Future<void> completeAcademyActivity(String moduleId) async {
+    if (academyActivitiesDone.add(moduleId)) {
+      academyXp += 20;
+      await _saveAcademyState();
+      notifyListeners();
+    }
+  }
+
+  Future<bool> recordAcademyQuiz(String moduleId, int score) async {
+    final prev = academyBestQuiz[moduleId];
+    if (prev == null || score > prev) {
+      academyBestQuiz[moduleId] = score;
+    }
+    final passed = score >= academyPassScore;
+    final firstPass = passed && !completedModules.contains(moduleId);
+    if (firstPass) {
+      completedModules.add(moduleId);
+      academyXp += score * 10 + 30;
+    }
+    await _saveAcademyState();
+    notifyListeners();
+    return firstPass;
+  }
+
+  Future<void> setCertificateName(String name) async {
+    certificateName = name.trim();
+    await _saveAcademyState();
+    notifyListeners();
+  }
+
+  Future<void> resetAcademyProgress() async {
+    academyXp = 0;
+    academyLessonsDone = {};
+    academyActivitiesDone = {};
+    academyBestQuiz = {};
+    completedModules = {};
+    certificateName = '';
+    await _saveAcademyState();
     notifyListeners();
   }
 
@@ -131,17 +250,11 @@ class AppController extends ChangeNotifier {
         if (await modelDownloader.isInstalled(spec)) {
           selectedModelSpec = spec;
           isRealModelInstalled = true;
-          modelLoadStatus = '${spec.name} is installed in the app sandbox. Tap Load to start.';
+          modelLoadStatus = '${spec.name} is installed in your sandbox. Tap Load to activate.';
           return;
         }
       }
-      final savedPath = store.savedModelPath;
-      if (savedPath != null && savedPath.isNotEmpty) {
-        modelLoadStatus = 'Saved model path ready: $savedPath';
-      }
-    } catch (_) {
-      // Ignore path_provider unavailable in pure unit tests.
-    }
+    } catch (_) {}
   }
 
   Future<void> _loadBundledConfigs() async {
@@ -172,68 +285,66 @@ class AppController extends ChangeNotifier {
     try {
       final aRaw = await rootBundle.loadString('assets/academy/academy_modules.json');
       final aJson = jsonDecode(aRaw) as Map<String, dynamic>;
+      academyPassScore = aJson['pass'] as int? ?? 3;
       academyModules = (aJson['modules'] as List? ?? const [])
           .whereType<Map>()
           .map((m) {
+            final lessons = (m['lessons'] as List? ?? const [])
+                .whereType<Map>()
+                .map(
+                  (l) => AcademyLesson(
+                    heading: l['h'] as String? ?? '',
+                    paragraphs: List<String>.from(l['p'] as List? ?? const []),
+                    points: List<String>.from(l['pts'] as List? ?? const []),
+                  ),
+                )
+                .toList();
+            final actMap = m['activity'] as Map? ?? const {};
+            final activity = AcademyActivity(
+              type: actMap['type'] as String? ?? 'classify',
+              title: actMap['title'] as String? ?? 'Activity',
+              intro: actMap['intro'] as String? ?? '',
+              options: List<String>.from(actMap['options'] as List? ?? const []),
+              classifyItems: actMap['type'] == 'classify'
+                  ? (actMap['items'] as List? ?? const [])
+                      .whereType<Map>()
+                      .map(
+                        (it) => AcademyClassifyItem(
+                          text: it['t'] as String? ?? '',
+                          answerIndex: it['a'] as int? ?? 0,
+                          why: it['why'] as String? ?? '',
+                        ),
+                      )
+                      .toList()
+                  : const [],
+              orderItems: actMap['type'] == 'order'
+                  ? List<String>.from(actMap['items'] as List? ?? const [])
+                  : const [],
+              why: actMap['why'] as String? ?? '',
+            );
             final quiz = (m['quiz'] as List? ?? const [])
                 .whereType<Map>()
                 .map(
                   (q) => AcademyQuizItem(
-                    question: q['question'] as String? ?? '',
-                    options: List<String>.from(q['options'] as List? ?? const []),
-                    answerIndex: q['answerIndex'] as int? ?? 0,
+                    question: q['q'] as String? ?? '',
+                    options: List<String>.from(q['o'] as List? ?? const []),
+                    answerIndex: q['a'] as int? ?? 0,
+                    why: q['why'] as String? ?? '',
                   ),
                 )
                 .toList();
             return AcademyModule(
               id: m['id'] as String? ?? '',
               title: m['title'] as String? ?? '',
-              status: m['status'] as String? ?? 'needs expert review',
-              summary: m['summary'] as String? ?? '',
-              content: List<String>.from(m['content'] as List? ?? const []),
+              mins: m['mins'] as int? ?? 4,
+              blurb: m['blurb'] as String? ?? '',
+              lessons: lessons,
+              activity: activity,
               quiz: quiz,
             );
           })
           .toList();
-      glossary = (aJson['glossary'] as List? ?? const [])
-          .whereType<Map>()
-          .map(
-            (g) => GlossaryEntry(
-              term: g['term'] as String? ?? '',
-              definition: g['definition'] as String? ?? '',
-            ),
-          )
-          .toList();
     } catch (_) {}
-  }
-
-  /// Dynamic follow-up questions surfaced *during* the pipeline based on
-  /// the idea kind and what Stage 1 (`clarify`) flagged as unclear.
-  List<FollowUpQuestion> get adaptiveFollowUpQuestions {
-    final questions = <FollowUpQuestion>[];
-    final seenIds = <String>{};
-
-    final clarify = stageResults['clarify']?.data;
-    if (clarify != null && clarify['unclear_points'] is List) {
-      var idx = 1;
-      for (final raw in clarify['unclear_points'] as List) {
-        final text = raw.toString().trim();
-        if (text.isEmpty) continue;
-        final id = 'clarify_gap_$idx';
-        questions.add(FollowUpQuestion(id: id, prompt: text));
-        seenIds.add(id);
-        idx += 1;
-        if (idx > 3) break;
-      }
-    }
-
-    final kindQs = questionsByKind[idea.kind] ?? const [];
-    for (final q in kindQs.take(3)) {
-      if (seenIds.add(q.id)) {
-        questions.add(q);
-      }
-    }
-    return questions;
   }
 
   Future<void> setPrivacyMode(PrivacyMode mode) async {
@@ -248,12 +359,6 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateFollowUpAnswer(String id, String value) async {
-    idea.followUpAnswers[id] = value.trim();
-    await store.setActiveIdea(idea.toJson());
-    notifyListeners();
-  }
-
   Future<void> loadNextSampleIdea() async {
     final samples = buildSampleIdeas();
     final sample = samples[_sampleIdeaIndex % samples.length];
@@ -261,11 +366,8 @@ class AppController extends ChangeNotifier {
     await saveIdea(sample);
   }
 
-  void pauseModelDownload() {
-    _cancelDownloadFlag = true;
-  }
+  void pauseModelDownload() => _cancelDownloadFlag = true;
 
-  /// One-tap download, SHA-256 verification, and auto-load into LiteRT-LM.
   Future<void> downloadAndSetupModel({
     required ModelSpec spec,
     required bool userConfirmed,
@@ -281,7 +383,6 @@ class AppController extends ChangeNotifier {
       stageLabel: 'Starting download...',
     );
     notifyListeners();
-
     try {
       final path = await modelDownloader.downloadAndVerify(
         spec: spec,
@@ -340,65 +441,141 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> runLiteratureSearch({required String keywords, required bool userConfirmed}) async {
-    isSearchingPapers = true;
-    researchStatus = 'Searching OpenAlex with keywords only...';
+  /// Phase A of the automated pipeline: runs Stage 1 (`clarify`) and pauses
+  /// automatically with targeted follow-up questions generated from the idea.
+  Future<void> startAutomatedPipeline() async {
+    if (isRunningPipeline) return;
+    stageResults = {};
+    pipelinePausedForQuestions = false;
+    isRunningPipeline = true;
+    activeStageIndex = 0;
+    pipelineStatusNote = 'Step 1 of 8: Understanding your idea...';
     notifyListeners();
-    try {
-      final results = await researchClient.searchOpenAlex(
-        keywords: keywords,
-        userConfirmed: userConfirmed,
-      );
-      retrievedPapers = results;
-      await store.setRetrievedPapers(results.map((p) => p.toJson()).toList());
-      researchStatus = results.isEmpty
-          ? 'No matching papers found for "$keywords". Try broader terms.'
-          : 'Retrieved ${results.length} real paper(s) from OpenAlex.';
-    } catch (e) {
-      researchStatus = 'Search blocked or failed: $e';
-    } finally {
-      isSearchingPapers = false;
-      notifyListeners();
-    }
+
+    await _runSingleStage(kPipelineStages.first);
+
+    // Build progressive follow-up questions from Stage 1's clarity_flags + idea kind
+    pendingQuestions = _buildProgressiveQuestions();
+    isRunningPipeline = false;
+    activeStageIndex = -1;
+    pipelinePausedForQuestions = true;
+    pipelineStatusNote =
+        'Paused briefly so you can answer a few targeted questions before Steps 2–8 run.';
+    notifyListeners();
   }
 
-  Future<void> verifyRetrievedDoisWithCrossref({required bool userConfirmed}) async {
-    isSearchingPapers = true;
-    researchStatus = 'Verifying DOIs via Crossref...';
-    notifyListeners();
-    try {
-      var verified = 0;
-      final updated = <PaperRecord>[];
-      for (final p in retrievedPapers) {
-        if (p.doi.isEmpty) {
-          updated.add(p);
-          continue;
+  List<FollowUpQuestion> _buildProgressiveQuestions() {
+    final out = <FollowUpQuestion>[];
+    final seen = <String>{};
+
+    final clarify = stageResults['clarify']?.data;
+    final flags = clarify?['clarity_flags'];
+    if (flags is List) {
+      var idx = 1;
+      for (final f in flags.whereType<Map>()) {
+        final ask = (f['ask'] ?? '').toString().trim();
+        if (ask.isEmpty) continue;
+        final id = 'clarify_q_$idx';
+        if (seen.add(id)) {
+          out.add(FollowUpQuestion(id: id, prompt: ask));
+          idx += 1;
         }
-        final ok = await researchClient.verifyDoiWithCrossref(
-          doi: p.doi,
-          userConfirmed: userConfirmed,
-        );
-        if (ok) verified += 1;
-        updated.add(p.copyWith(verifiedByCrossref: ok));
+        if (idx > 3) break;
       }
-      retrievedPapers = updated;
-      await store.setRetrievedPapers(updated.map((p) => p.toJson()).toList());
-      researchStatus = 'Crossref check complete: $verified verified.';
-    } catch (e) {
-      researchStatus = 'Crossref check blocked or failed: $e';
+    }
+
+    final kindQs = questionsByKind[idea.kind] ?? const [];
+    for (final q in kindQs.take(2)) {
+      if (seen.add(q.id)) out.add(q);
+    }
+    if (out.isEmpty) {
+      out.add(
+        const FollowUpQuestion(
+          id: 'baseline_note',
+          prompt: 'What existing tool or method does your idea improve upon?',
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// Phase B: Saves the progressive answers and automatically runs Stages 2 → 8.
+  Future<void> submitFollowUpsAndResume({
+    required Map<String, String> answers,
+    VoidCallback? onAllDone,
+  }) async {
+    answers.forEach((k, v) {
+      if (v.trim().isNotEmpty) {
+        idea.followUpAnswers[k] = v.trim();
+      }
+    });
+    await store.setActiveIdea(idea.toJson());
+    await _runRemainingStages(onAllDone: onAllDone);
+  }
+
+  Future<void> skipFollowUpsAndResume({VoidCallback? onAllDone}) async {
+    await _runRemainingStages(onAllDone: onAllDone);
+  }
+
+  Future<void> _runRemainingStages({VoidCallback? onAllDone}) async {
+    if (isRunningPipeline) return;
+    pipelinePausedForQuestions = false;
+    isRunningPipeline = true;
+    notifyListeners();
+
+    try {
+      for (var i = 1; i < kPipelineStages.length; i++) {
+        final def = kPipelineStages[i];
+        activeStageIndex = i;
+        pipelineStatusNote = 'Step ${def.number} of 8: ${def.title}...';
+        notifyListeners();
+
+        // Automatically fetch real OpenAlex papers on Stage 2 if Search mode is enabled.
+        if (def.id == 'literature' &&
+            egressGate.mode != PrivacyMode.localOnly &&
+            retrievedPapers.isEmpty) {
+          final q = extractSearchQuery();
+          if (q.isNotEmpty) {
+            pipelineStatusNote = 'Step 2 of 8: Searching OpenAlex for real papers...';
+            notifyListeners();
+            try {
+              retrievedPapers = await researchClient.searchOpenAlex(
+                keywords: q,
+                userConfirmed: true,
+              );
+              await store.setRetrievedPapers(retrievedPapers.map((p) => p.toJson()).toList());
+            } catch (e) {
+              researchStatus = 'OpenAlex search skipped: $e';
+            }
+          }
+        }
+
+        // Automatically verify DOIs via Crossref on Stage 7 if Search mode is enabled.
+        if (def.id == 'review' &&
+            egressGate.mode != PrivacyMode.localOnly &&
+            retrievedPapers.isNotEmpty) {
+          pipelineStatusNote = 'Step 7 of 8: Checking DOIs against Crossref...';
+          notifyListeners();
+          await verifyRetrievedDoisWithCrossref(userConfirmed: true);
+        }
+
+        await _runSingleStage(def);
+      }
+      pipelineStatusNote = 'All 8 steps complete! Your live report & manuscript are ready.';
+      onAllDone?.call();
     } finally {
-      isSearchingPapers = false;
+      isRunningPipeline = false;
+      activeStageIndex = -1;
       notifyListeners();
     }
   }
-
-  List<String> get _allowedReferences => [
-        ...idea.allowedReferences,
-        ...retrievedPapers.map((p) => p.doi).where((d) => d.isNotEmpty),
-        ...retrievedPapers.map((p) => p.title).where((t) => t.length >= 6),
-      ];
 
   Future<void> runStage(StageDefinition def) async {
+    await _runSingleStage(def);
+    notifyListeners();
+  }
+
+  Future<void> _runSingleStage(StageDefinition def) async {
     if (!_llmEngine.isLoaded) {
       await _llmEngine.loadModel(spec: selectedModelSpec, localFilePath: 'preview');
     }
@@ -409,10 +586,11 @@ class AppController extends ChangeNotifier {
     try {
       final userData = StringBuffer(idea.toPromptText());
       if (def.id == 'literature' && retrievedPapers.isNotEmpty) {
-        userData.writeln('\nRetrieved verified papers (OpenAlex):');
-        for (final p in retrievedPapers) {
-          userData.writeln('- ${p.toCitationLine()}');
+        userData.writeln('\n<sources>');
+        for (var i = 0; i < retrievedPapers.length; i++) {
+          userData.writeln('[${i + 1}] ${retrievedPapers[i].toCitationLine()}');
         }
+        userData.writeln('</sources>');
       }
       final inputText = userData.toString();
 
@@ -430,8 +608,10 @@ class AppController extends ChangeNotifier {
 
       final warnings = List<String>.from(result.warnings);
       if (def.id == 'literature' && retrievedPapers.isNotEmpty) {
-        // Always display actual retrieved records verbatim.
-        result.data['closest_papers'] = retrievedPapers
+        result.data['works'] = retrievedPapers.map((p) => p.toJson()).toList();
+      }
+      if (def.id == 'polish' && retrievedPapers.isNotEmpty) {
+        result.data['prior_art_known'] = retrievedPapers
             .take(3)
             .map((p) => p.toCitationLine())
             .toList();
@@ -440,13 +620,7 @@ class AppController extends ChangeNotifier {
           egressGate.mode == PrivacyMode.localOnly &&
           retrievedPapers.isEmpty) {
         warnings.add(
-          'Local only mode: external OpenAlex/Crossref check skipped. Switch to Search mode to fetch verified papers using keywords only.',
-        );
-      }
-      if (selectedModelSpec.tier == ModelTier.light &&
-          !selectedModelSpec.recommendedStages.contains(def.id)) {
-        warnings.add(
-          'Light model active: review "${def.title}" carefully or switch to Standard (Gemma 4 E2B).',
+          'Local only mode: tap "Fetch real papers" (keywords only) to attach real OpenAlex & Crossref records.',
         );
       }
 
@@ -469,51 +643,76 @@ class AppController extends ChangeNotifier {
     }
 
     await _persistStageResults();
-    notifyListeners();
   }
 
-  Future<void> runAllStages() async {
-    if (isRunningAll) return;
-    isRunningAll = true;
+  Future<void> runLiteratureSearch({required String keywords, required bool userConfirmed}) async {
+    isSearchingPapers = true;
+    researchStatus = 'Searching OpenAlex with keywords only...';
     notifyListeners();
     try {
-      for (final def in kPipelineStages) {
-        await runStage(def);
-      }
+      final results = await researchClient.searchOpenAlex(
+        keywords: keywords,
+        userConfirmed: userConfirmed,
+      );
+      retrievedPapers = results;
+      await store.setRetrievedPapers(results.map((p) => p.toJson()).toList());
+      researchStatus = results.isEmpty
+          ? 'No papers found for "$keywords".'
+          : 'Retrieved ${results.length} real paper(s) from OpenAlex.';
+    } catch (e) {
+      researchStatus = 'Search blocked or failed: $e';
     } finally {
-      isRunningAll = false;
+      isSearchingPapers = false;
       notifyListeners();
     }
   }
 
-  Future<void> updateStageJson(String stageId, Map<String, dynamic> edited) async {
-    final prev = stageResults[stageId];
-    edited['disclaimer'] = kMandatoryDisclaimer;
-    stageResults[stageId] = StageResult(
-      stageId: stageId,
-      status: StageStatus.done,
-      data: edited,
-      warnings: prev?.warnings ?? const [],
-      retried: prev?.retried ?? false,
-      elapsedMs: prev?.elapsedMs ?? 0,
-      tokensPerSecond: prev?.tokensPerSecond ?? 0,
-      isFake: prev?.isFake ?? false,
-      editedByUser: true,
-    );
-    await _persistStageResults();
+  Future<void> verifyRetrievedDoisWithCrossref({required bool userConfirmed}) async {
+    isSearchingPapers = true;
+    researchStatus = 'Checking DOIs against Crossref...';
     notifyListeners();
+    try {
+      var verified = 0;
+      final updated = <PaperRecord>[];
+      for (final p in retrievedPapers) {
+        if (p.doi.isEmpty) {
+          updated.add(p);
+          continue;
+        }
+        final ok = await researchClient.verifyDoiWithCrossref(
+          doi: p.doi,
+          userConfirmed: userConfirmed,
+        );
+        if (ok) verified += 1;
+        updated.add(p.copyWith(verifiedByCrossref: ok));
+      }
+      retrievedPapers = updated;
+      await store.setRetrievedPapers(updated.map((p) => p.toJson()).toList());
+      researchStatus = 'Crossref verified $verified paper(s).';
+    } catch (e) {
+      researchStatus = 'Crossref check failed: $e';
+    } finally {
+      isSearchingPapers = false;
+      notifyListeners();
+    }
   }
 
-  Future<void> _persistStageResults() async {
-    await store.setStageResults(
-      stageResults.map((k, v) => MapEntry(k, v.toJson())),
-    );
-  }
+  List<String> get _allowedReferences => [
+        ...idea.allowedReferences,
+        ...retrievedPapers.map((p) => p.doi).where((d) => d.isNotEmpty),
+        ...retrievedPapers.map((p) => p.title).where((t) => t.length >= 6),
+      ];
 
-  Future<void> markModuleCompleted(String moduleId) async {
-    completedModules.add(moduleId);
-    await store.setCompletedAcademyModules(completedModules.toList());
-    notifyListeners();
+  String extractSearchQuery() {
+    final clarify = stageResults['clarify']?.data;
+    if (clarify != null && clarify['queries'] is List) {
+      final list = (clarify['queries'] as List)
+          .map((e) => e.toString().trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+      if (list.isNotEmpty) return list.first;
+    }
+    return extractKeywordsForPatentLinks().join(' ');
   }
 
   List<String> extractKeywordsForPatentLinks() {
@@ -521,7 +720,9 @@ class AppController extends ChangeNotifier {
     if (clarify != null && clarify['concepts'] is List) {
       final list = <String>[];
       for (final item in clarify['concepts'] as List) {
-        if (item is Map && item['concept'] != null) {
+        if (item is Map && item['name'] != null) {
+          list.add(item['name'].toString());
+        } else if (item is Map && item['concept'] != null) {
           list.add(item['concept'].toString());
         }
       }
@@ -532,6 +733,12 @@ class AppController extends ChangeNotifier {
         .where((w) => w.length > 3)
         .take(5)
         .toList();
+  }
+
+  Future<void> _persistStageResults() async {
+    await store.setStageResults(
+      stageResults.map((k, v) => MapEntry(k, v.toJson())),
+    );
   }
 
   Future<String> exportPdf() async {
@@ -560,6 +767,13 @@ class AppController extends ChangeNotifier {
     stageResults = {};
     retrievedPapers = [];
     completedModules = {};
+    academyXp = 0;
+    academyLessonsDone = {};
+    academyActivitiesDone = {};
+    academyBestQuiz = {};
+    certificateName = '';
+    pipelinePausedForQuestions = false;
+    pendingQuestions = [];
     isRealModelInstalled = false;
     isRealModelLoaded = false;
     modelLoadStatus = 'All local data and downloaded models cleared.';

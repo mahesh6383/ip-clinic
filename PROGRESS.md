@@ -13,6 +13,13 @@
 - `material_ui`: Flutter 3.50's Material 3 UI library.
 
 ## Done
+- **Upgraded UX & pipeline to match `ip-clinic-cf` web reference:**
+  - **Brand & theme:** Electric Violet (`#6B52E6`), Royal Indigo (`#2D49D6`), Soft Lavender (`#F6F3FF`) Material 3 theme matching the web prototype.
+  - **Automated pause-and-resume 8-step pipeline (`lib/app/app_controller.dart`, `lib/features/pipeline/pipeline_screen.dart`):** Step 1 (`clarify`) runs automatically → pauses with targeted progressive follow-up questions generated from `clarity_flags` + idea kind and an explicit **Submit & Continue Steps 2–8** (plus **Skip**) button → automatically runs Steps 2–8 (auto-fetching real OpenAlex papers on Step 2 and checking Crossref DOIs on Step 7 when Search mode is enabled) → opens the live Report!
+  - **Live human-readable Report (`lib/features/report/report_screen.dart`):** 3 tabs (**Brief** with all 7 rendered cards & Section 3 checklist, **Intake Sheet** with per-field Copy buttons, **Manuscript** first draft) + **Save PDF**.
+  - **Gamified IP Academy mini-LMS (`assets/academy/academy_modules.json`, `lib/features/academy/academy_screen.dart`):** Ported all 6 full modules from `academy-data.js` with progress ring, XP counter, lesson slides (+10 XP), interactive activities (`classify`, `order`, Boolean `builder`, +20 XP), 4-question quizzes (3/4 pass, instant feedback, bonus XP), and **IP Foundations Badge & Certificate** screen.
+  - **Verified locally:** `flutter analyze` (0 issues), `flutter test` (15/15 passed), single-`EgressGate` import check passed.
+- **Confirmed on device:** One-tap `Qwen3 0.6B` download and local model loading worked smoothly on the Nothing Phone (3a) Pro.
 - **Fixed release APK `INTERNET` permission** (`android/app/src/main/AndroidManifest.xml`) so `EgressGate` can perform confirmed one-time model downloads and Search-mode OpenAlex/Crossref requests in release builds (was causing `SocketException: Failed host lookup: 'huggingface.co'` on device). Also updated app launcher label to `IP Clinic`.
 - **One-tap local model download & auto-setup:**
   - `lib/core/egress/egress_gate.dart`: added `downloadToFile()` with HTTP Range resume, pause/cancel, explicit confirmation, and audit logging.

@@ -68,12 +68,12 @@ void main() {
       allowedReferences: const [],
       requiredKeys: const ['section_3_checklist'],
     );
-    final list = data['section_3_checklist'] as List;
+    final list = data['section3'] as List;
     expect(list.length, kSection3Clauses.length);
-    final kItem = list.firstWhere((e) => e['clause'] == '3(k)');
-    final aItem = list.firstWhere((e) => e['clause'] == '3(a)');
-    expect(kItem['status'], 'possible');
-    expect(aItem['status'], 'unclear');
+    final kItem = list.firstWhere((e) => e['id'] == '3(k)');
+    final aItem = list.firstWhere((e) => e['id'] == '3(a)');
+    expect(kItem['flag'], 'possible');
+    expect(aItem['flag'], 'unclear');
   });
 
   test('runValidatedStage retries once on invalid JSON', () async {

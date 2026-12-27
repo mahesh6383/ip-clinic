@@ -10,6 +10,10 @@ import 'features/pipeline/pipeline_screen.dart';
 import 'features/report/report_screen.dart';
 import 'features/settings/settings_screen.dart';
 
+const Color kBrandViolet = Color(0xFF6B52E6);
+const Color kBrandIndigo = Color(0xFF2D49D6);
+const Color kBrandNavy = Color(0xFF0D1847);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final store = await AppStore.open();
@@ -36,12 +40,21 @@ class IpClinicApp extends StatelessWidget {
           title: 'IP Clinic',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
-            colorSchemeSeed: const Color(0xFF0F766E),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: kBrandViolet,
+              primary: kBrandViolet,
+              secondary: kBrandIndigo,
+            ),
+            scaffoldBackgroundColor: const Color(0xFFF6F3FF),
             useMaterial3: true,
           ),
           darkTheme: ThemeData(
-            colorSchemeSeed: const Color(0xFF0F766E),
-            brightness: Brightness.dark,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: kBrandViolet,
+              primary: const Color(0xFF9F8CFF),
+              secondary: const Color(0xFF7B93FF),
+              brightness: Brightness.dark,
+            ),
             useMaterial3: true,
           ),
           home: controller.onboardingDone
@@ -71,11 +84,14 @@ class _OnboardingScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: cs.primaryContainer,
-                      foregroundColor: cs.primary,
-                      child: const Icon(Icons.shield_outlined, size: 28),
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(colors: [kBrandViolet, kBrandIndigo]),
+                      ),
+                      child: const Icon(Icons.shield_outlined, color: Colors.white, size: 26),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -98,20 +114,20 @@ class _OnboardingScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: cs.primaryContainer.withValues(alpha: 0.35),
+                    color: cs.primaryContainer.withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Your idea stays inside your device sandbox',
+                      Text('Your idea stays safely on this phone',
                           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                       SizedBox(height: 6),
                       Text(
-                        '• Local only (default): zero network requests.\n'
-                        '• Search mode: only short keywords & DOIs leave to check OpenAlex & Crossref.\n'
-                        '• One-tap model download below is strictly confirmed and logged through EgressGate.',
-                        style: TextStyle(height: 1.4),
+                        '• Local only (default): zero idea text leaves your device.\n'
+                        '• Search mode: only short keywords & DOIs check OpenAlex & Crossref.\n'
+                        '• One-tap model download below is logged through EgressGate.',
+                        style: TextStyle(height: 1.45),
                       ),
                     ],
                   ),
@@ -160,33 +176,46 @@ class _HomeShellState extends State<_HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final mode = widget.controller.egressGate.mode;
+    final ctrl = widget.controller;
+    final mode = ctrl.egressGate.mode;
     final modeColor = switch (mode) {
       PrivacyMode.localOnly => Colors.green,
-      PrivacyMode.search => Colors.blue,
+      PrivacyMode.search => kBrandIndigo,
       PrivacyMode.cloudAssist => Colors.orange,
     };
 
     final screens = [
       IntakeScreen(
-        controller: widget.controller,
-        onStartAnalysis: () => setState(() => _tab = 1),
+        controller: ctrl,
+        onStartAnalysis: () {
+          setState(() => _tab = 1);
+          ctrl.startAutomatedPipeline();
+        },
       ),
-      PipelineScreen(controller: widget.controller),
-      ReportScreen(controller: widget.controller),
-      AcademyScreen(controller: widget.controller),
-      SettingsScreen(controller: widget.controller),
+      PipelineScreen(
+        controller: ctrl,
+        onOpenReport: () => setState(() => _tab = 2),
+      ),
+      ReportScreen(controller: ctrl),
+      AcademyScreen(controller: ctrl),
+      SettingsScreen(controller: ctrl),
     ];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('IP Clinic', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: const Row(
+          children: [
+            Icon(Icons.shield_outlined, color: kBrandViolet, size: 22),
+            SizedBox(width: 8),
+            Text('IP Clinic', style: TextStyle(fontWeight: FontWeight.w800)),
+          ],
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: ActionChip(
-              avatar: Icon(Icons.shield_outlined, size: 16, color: modeColor),
-              label: Text(mode.label),
+              avatar: Icon(Icons.lock_outline, size: 15, color: modeColor),
+              label: Text(mode.label, style: const TextStyle(fontSize: 12)),
               onPressed: () => setState(() => _tab = 4),
             ),
           ),
@@ -203,7 +232,7 @@ class _HomeShellState extends State<_HomeShell> {
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.lightbulb_outline), label: 'Idea'),
-          NavigationDestination(icon: Icon(Icons.account_tree_outlined), label: 'Build'),
+          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: 'Pipeline'),
           NavigationDestination(icon: Icon(Icons.description_outlined), label: 'Report'),
           NavigationDestination(icon: Icon(Icons.school_outlined), label: 'Academy'),
           NavigationDestination(icon: Icon(Icons.shield_outlined), label: 'Privacy'),

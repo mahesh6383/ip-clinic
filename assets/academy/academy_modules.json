@@ -1,123 +1,787 @@
 {
-  "version": 1,
-  "review_status": "needs expert review",
+  "title": "IP Foundations",
+  "pass": 3,
   "modules": [
     {
-      "id": "ip_basics",
-      "title": "1. IP Basics & Types",
-      "status": "needs expert review",
-      "summary": "Overview of patents, copyrights, designs, trademarks, and trade secrets.",
-      "content": [
-        "Intellectual property (IP) covers creations of the mind: inventions, software code, visual designs, brands, and confidential know-how.",
-        "Patents protect technical inventions (how something works). Copyright protects original expression (code, reports, art). Industrial designs protect visual shape/appearance. Trademarks protect names and logos. Trade secrets protect confidential recipes or methods you keep private.",
-        "Choosing the right mix matters: publishing code or a paper too early can affect patent options while keeping copyright intact."
+      "id": "m1",
+      "title": "What is IP?",
+      "mins": 4,
+      "blurb": "The six main tools and which one fits what you made.",
+      "lessons": [
+        {
+          "h": "Protecting what your mind creates",
+          "p": [
+            "Intellectual property (IP) is the set of legal rights over creations of the mind. It lets the owner stop others from copying or using the creation without permission, usually for a limited time."
+          ],
+          "pts": [
+            "Rights are territorial: a right granted in India covers India.",
+            "Most rights last for a fixed period, then the creation becomes free for everyone."
+          ]
+        },
+        {
+          "h": "The six main tools",
+          "p": [
+            "Different creations need different protection. Pick the tool by asking: what exactly am I protecting?"
+          ],
+          "pts": [
+            "Patent: a new technical solution. Up to 20 years from the filing date.",
+            "Copyright: original writing, art, music, films and software code. Arises automatically when the work is created in India. Most works last the author's life plus 60 years.",
+            "Trademark: brand names, logos and slogans. Registration lasts 10 years and can be renewed.",
+            "Design: the look of a product (shape, pattern). Registration lasts 10 years, extendable by 5.",
+            "Geographical Indication (GI): products tied to a place, such as Darjeeling tea. 10 years, renewable.",
+            "Trade secret: confidential know-how. No registration; it lasts as long as you keep it secret."
+          ]
+        },
+        {
+          "h": "Idea or invention?",
+          "p": [
+            "A patent does not protect a bare idea. It protects a specific technical solution, described clearly enough that a skilled person could make it. Copyright likewise protects how something is expressed, not the idea behind it."
+          ],
+          "pts": [
+            "\"A drone that helps farmers\" is an idea.",
+            "\"A drone with this sensor and this control method that does X\" is closer to an invention."
+          ]
+        },
+        {
+          "h": "Going beyond India",
+          "p": [
+            "A patent granted in India does not stop someone copying you abroad. Many inventors file first in India and then, within 12 months, extend to other countries, often through the PCT international route."
+          ],
+          "pts": [
+            "Decide early where your market is.",
+            "International filing adds cost, so plan with an expert."
+          ]
+        }
       ],
+      "activity": {
+        "type": "classify",
+        "title": "Which tool fits?",
+        "intro": "Pick the best IP tool for each creation.",
+        "options": [
+          "Patent",
+          "Copyright",
+          "Trademark",
+          "Design",
+          "GI",
+          "Trade secret"
+        ],
+        "items": [
+          {
+            "t": "A new low-cost circuit that measures soil moisture",
+            "a": 0,
+            "why": "A new technical solution is what patents are for. It still has to pass the novelty and inventive-step tests."
+          },
+          {
+            "t": "The source code of a study-planner app you wrote",
+            "a": 1,
+            "why": "Code is protected as a literary work, automatically. A genuinely technical method inside it is a separate question."
+          },
+          {
+            "t": "The name and logo of your startup",
+            "a": 2,
+            "why": "Brand identifiers are protected by trademarks."
+          },
+          {
+            "t": "The unique shape and surface pattern of a new water bottle",
+            "a": 3,
+            "why": "A design registration protects the visual appearance of a product."
+          },
+          {
+            "t": "Pashmina shawls made in Kashmir",
+            "a": 4,
+            "why": "Products whose quality is linked to a place can be protected as Geographical Indications."
+          },
+          {
+            "t": "A confidential formulation you never publish",
+            "a": 5,
+            "why": "Secret know-how can be protected as a trade secret, with confidentiality agreements. Once public, the protection is gone."
+          }
+        ]
+      },
       "quiz": [
         {
-          "question": "Which IP type primarily protects the visual appearance of a product?",
-          "options": ["Trademark", "Industrial design", "Trade secret"],
-          "answerIndex": 1
+          "q": "How long does an Indian patent last at most?",
+          "o": [
+            "10 years from grant",
+            "20 years from the filing date",
+            "20 years from grant",
+            "5 years, renewable"
+          ],
+          "a": 1,
+          "why": "The term is generally 20 years from the filing date, subject to paying renewal fees."
+        },
+        {
+          "q": "In India, copyright in an original work arises...",
+          "o": [
+            "Only after you register it",
+            "Automatically when the work is created",
+            "Only after publication",
+            "After paying a fee"
+          ],
+          "a": 1,
+          "why": "Registration is optional and useful as evidence, but the right exists from creation."
+        },
+        {
+          "q": "A patent granted in India protects your invention...",
+          "o": [
+            "Worldwide",
+            "In India only",
+            "In all of South Asia",
+            "In countries that border India"
+          ],
+          "a": 1,
+          "why": "IP rights are territorial. Other countries need their own filings."
+        },
+        {
+          "q": "Which tool best protects the shape or pattern of a product?",
+          "o": [
+            "Patent",
+            "Trademark",
+            "Design registration",
+            "Trade secret"
+          ],
+          "a": 2,
+          "why": "Design registration covers visual appearance."
         }
       ]
     },
     {
-      "id": "is_it_patentable",
-      "title": "2. Is It Patentable?",
-      "status": "needs expert review",
-      "summary": "Core criteria (novelty, inventive step, industrial use) and Section 3 exclusions.",
-      "content": [
-        "In general, a patent requires an invention to be new (novel), non-obvious (inventive step), and capable of industrial application.",
-        "Under Section 3 of India's Patents Act, 1970, certain things are excluded — for example, abstract theories, mere rearrangements of known devices, medical treatment methods, plants/animals, traditional knowledge, and software/algorithms per se.",
-        "For software or AI ideas, focusing on a concrete technical effect or hardware/system interaction is important to review with an IP expert."
+      "id": "m2",
+      "title": "Is it patentable?",
+      "mins": 5,
+      "blurb": "The three tests, what the law excludes, and software ideas.",
+      "lessons": [
+        {
+          "h": "The three core tests",
+          "p": [
+            "In general an invention must clear three tests."
+          ],
+          "pts": [
+            "Novelty: not already known to the public anywhere in the world before your filing date.",
+            "Inventive step: not obvious to a person skilled in the field.",
+            "Industrial applicability: it can be made or used in some industry."
+          ]
+        },
+        {
+          "h": "What the law excludes",
+          "p": [
+            "Section 3 of the Patents Act, 1970 lists things that are not treated as inventions. A few examples:"
+          ],
+          "pts": [
+            "Discoveries of scientific principles or of things found in nature.",
+            "A new form of a known substance without better efficacy (very relevant to pharma).",
+            "Mere arrangement or duplication of known devices working in their known way.",
+            "Mathematical or business methods, algorithms and computer programmes \"per se\".",
+            "Methods of agriculture and horticulture, and methods of medical treatment.",
+            "Inventions contrary to public order or morality."
+          ]
+        },
+        {
+          "h": "Software and AI ideas",
+          "p": [
+            "Software \"per se\" is excluded, but a solution to a technical problem that produces a technical effect can be treated differently. How you frame it matters. The Indian Patent Office has published guidelines for computer-related inventions, and an expert can help you frame yours."
+          ],
+          "pts": [
+            "Stronger: a technical problem, a technical solution and a measurable technical effect (for example, faster sensing or lower power use).",
+            "Weaker: a pure algorithm or business process with no technical effect."
+          ]
+        },
+        {
+          "h": "Tell a problem-and-solution story",
+          "p": [
+            "The intake sheet asks for the same structure examiners look for. Write it in four short parts."
+          ],
+          "pts": [
+            "The problem and who has it.",
+            "What exists today and where it falls short.",
+            "Your technical approach, at a high level.",
+            "The effect or advantage, ideally with a number."
+          ]
+        }
       ],
+      "activity": {
+        "type": "classify",
+        "title": "Patent or not? A first look",
+        "intro": "Sort each idea. This is a learning exercise, not an opinion on any real idea.",
+        "options": [
+          "Likely fits",
+          "Needs careful framing",
+          "Likely excluded"
+        ],
+        "items": [
+          {
+            "t": "A new sensor circuit that measures soil moisture with 30% better accuracy",
+            "a": 0,
+            "why": "A concrete technical solution with a measurable effect. It still needs a prior-art search."
+          },
+          {
+            "t": "A new alloy composition with measurably higher strength",
+            "a": 0,
+            "why": "A new composition with a clear technical advantage, supported by test data."
+          },
+          {
+            "t": "A phone app that matches tutors and students using a standard matching algorithm",
+            "a": 2,
+            "why": "This looks like a business method or algorithm per se. The code is protected by copyright, though."
+          },
+          {
+            "t": "An ML model that spots crop disease in photos and drives a sprayer on a camera-equipped device",
+            "a": 1,
+            "why": "Software plus hardware with a technical effect can work, but framing is critical. This one needs an expert."
+          },
+          {
+            "t": "Finding that a plant extract already in nature stops a fungus",
+            "a": 2,
+            "why": "A discovery of something existing in nature is excluded. A new, non-obvious process of making or using it could be treated differently."
+          },
+          {
+            "t": "A surgical technique for repairing a ligament",
+            "a": 2,
+            "why": "Methods of medical treatment are excluded. A new instrument used in the surgery may be patentable."
+          },
+          {
+            "t": "The same medicine in a new salt form with no better effect",
+            "a": 2,
+            "why": "A new form of a known substance without enhanced efficacy is excluded under Section 3(d)."
+          }
+        ]
+      },
       "quiz": [
         {
-          "question": "Which section of India's Patents Act, 1970 lists non-patentable subject matter?",
-          "options": ["Section 3", "Section 42", "Section 108"],
-          "answerIndex": 0
+          "q": "Which is NOT one of the three core patent tests?",
+          "o": [
+            "Novelty",
+            "Inventive step",
+            "Industrial applicability",
+            "Commercial success"
+          ],
+          "a": 3,
+          "why": "Commercial success is not a test for grant."
+        },
+        {
+          "q": "\"Inventive step\" means the invention is...",
+          "o": [
+            "New anywhere in the world",
+            "Not obvious to a person skilled in the field",
+            "Usable in industry",
+            "The first one filed"
+          ],
+          "a": 1,
+          "why": "That is the non-obviousness test."
+        },
+        {
+          "q": "Which is typically excluded under Indian law?",
+          "o": [
+            "A computer programme per se",
+            "A new sensor device",
+            "A novel alloy",
+            "A new machine component"
+          ],
+          "a": 0,
+          "why": "Section 3(k) excludes computer programmes per se, though technical solutions involving software may be treated differently."
+        },
+        {
+          "q": "What best improves a software idea's chances?",
+          "o": [
+            "Describing only the business benefit",
+            "Showing a technical problem, solution and technical effect",
+            "Keeping the description vague",
+            "Filing without detail"
+          ],
+          "a": 1,
+          "why": "A clear technical problem, solution and effect is the framing that matters."
         }
       ]
     },
     {
-      "id": "prior_art_search",
-      "title": "3. Prior-Art Search",
-      "status": "needs expert review",
-      "summary": "How to break an idea into concepts, synonyms, and search patent/academic databases.",
-      "content": [
-        "Prior art is any public disclosure anywhere in the world before your filing date — patents, papers, theses, videos, blogs, or GitHub repos.",
-        "Start by splitting your idea into 3–4 technical concepts with synonyms, then combine them with AND/OR Boolean queries.",
-        "Useful free databases: Google Patents, The Lens, Espacenet, Indian Patent Search (IP India), and OpenAlex for academic papers."
+      "id": "m3",
+      "title": "Search before you file",
+      "mins": 5,
+      "blurb": "Prior art, search terms and a hands-on search-string builder.",
+      "lessons": [
+        {
+          "h": "What is prior art?",
+          "p": [
+            "Prior art is anything public, anywhere in the world, before your filing date, that relates to your idea."
+          ],
+          "pts": [
+            "Patents and patent applications.",
+            "Papers, theses and conference talks.",
+            "Products, websites, videos, GitHub repositories and social posts.",
+            "Any language, not just English."
+          ]
+        },
+        {
+          "h": "Break the idea into concepts",
+          "p": [
+            "Split your idea into three groups: the problem, the method or components, and the application. For each, list synonyms, because different authors use different words for the same thing."
+          ],
+          "pts": [
+            "Example: soil moisture, soil water content, volumetric water content.",
+            "Include spelling variants and abbreviations."
+          ]
+        },
+        {
+          "h": "Where to search",
+          "p": [
+            "Use several sources. No single database has everything."
+          ],
+          "pts": [
+            "Papers: Google Scholar, Semantic Scholar.",
+            "Patents: Google Patents, Espacenet, The Lens, Indian Patent Public Search.",
+            "Patent classes (IPC/CPC) find patents by topic whatever words they use.",
+            "Products and code: web search, app stores, GitHub."
+          ]
+        },
+        {
+          "h": "What to do with results",
+          "p": [
+            "Keep a search log: date, database, query and the best hits. Read the claims of the closest patents, not just the titles. Then sharpen your idea around what is genuinely different."
+          ],
+          "pts": [
+            "Finding nothing does not prove novelty. Your search may simply be incomplete.",
+            "A search you run yourself does not replace a professional prior-art search."
+          ]
+        }
       ],
+      "activity": {
+        "type": "builder",
+        "title": "Build a search string",
+        "intro": "Enter synonyms for each concept, separated by commas. Join words with OR within a group and AND between groups."
+      },
       "quiz": [
         {
-          "question": "Can a public YouTube demo or open-source repo count as prior art?",
-          "options": ["No, only granted patents count", "Yes, public disclosures can count"],
-          "answerIndex": 1
+          "q": "Prior art can include...",
+          "o": [
+            "Only patents",
+            "Only journal papers",
+            "Anything public before the filing date, including websites and videos",
+            "Only English documents"
+          ],
+          "a": 2,
+          "why": "The net is wide: any public information, in any form, anywhere."
+        },
+        {
+          "q": "Why list synonyms for each concept?",
+          "o": [
+            "To make the query longer",
+            "To catch documents that use different words for the same idea",
+            "Databases require it",
+            "To hide your idea"
+          ],
+          "a": 1,
+          "why": "Authors name things differently, and one missed synonym can hide a key document."
+        },
+        {
+          "q": "You find no results. What can you conclude?",
+          "o": [
+            "The idea is novel and patentable",
+            "Not much: the search may be incomplete",
+            "You can skip the expert",
+            "You can publish it now"
+          ],
+          "a": 1,
+          "why": "Absence of results is weak evidence. Ask an expert for a thorough search."
+        },
+        {
+          "q": "Patent classification codes (IPC/CPC) help you...",
+          "o": [
+            "File faster",
+            "Find patents by technical topic regardless of wording",
+            "Skip examination",
+            "Translate documents"
+          ],
+          "a": 1,
+          "why": "They group patents by subject, so they catch documents your keywords miss."
         }
       ]
     },
     {
-      "id": "protecting_novelty",
-      "title": "4. Protecting Novelty",
-      "status": "needs expert review",
-      "summary": "Avoiding accidental public disclosure before speaking with an IP office.",
-      "content": [
-        "Before presenting a poster, uploading a preprint, posting source code publicly, or pitching details at a competition, check whether you need to protect novelty first.",
-        "Keep dated lab notebooks, prototype logs, and records of who contributed what.",
-        "Use NDAs (non-disclosure agreements) when discussing unpublished technical details with external partners, and check your university's IP policy early."
+      "id": "m4",
+      "title": "Protect your novelty",
+      "mins": 4,
+      "blurb": "What counts as public disclosure, and how to share safely.",
+      "lessons": [
+        {
+          "h": "Disclosure can close the door",
+          "p": [
+            "If your invention becomes public before you file, you may lose the right to a patent. In India the exceptions are very narrow, and many countries have none, so assume you have no grace period."
+          ],
+          "pts": [
+            "Plan your sharing around your filing, not the other way round."
+          ]
+        },
+        {
+          "h": "What counts as public?",
+          "p": [
+            "It is broader than publishing a paper. Telling even one person without a duty of confidentiality can count, depending on the facts."
+          ],
+          "pts": [
+            "Posters, talks, thesis uploads and viva presentations.",
+            "Competition pitches and demo days.",
+            "Public GitHub repos, websites and social media videos.",
+            "Investor decks shared without an NDA."
+          ]
+        },
+        {
+          "h": "Safe ways to share",
+          "p": [
+            "You do not have to stay silent. You have to share carefully."
+          ],
+          "pts": [
+            "Talk to an IP expert before any public step.",
+            "Use a non-disclosure agreement with outsiders.",
+            "Describe the problem, not the technical solution, in public.",
+            "Keep dated notes. File a provisional before you present or publish."
+          ]
+        },
+        {
+          "h": "Already shared something?",
+          "p": [
+            "Do not panic and do not hide it. Write down what, when, where and to whom, and tell the expert early. Avoid disclosing anything further until you have advice."
+          ],
+          "pts": [
+            "Deleting a post does not undo what people already saw, but stop further spread."
+          ]
+        }
       ],
+      "activity": {
+        "type": "classify",
+        "title": "Safe to do now?",
+        "intro": "Decide what is generally fine and what needs an expert first.",
+        "options": [
+          "Generally fine",
+          "Ask an IP expert first"
+        ],
+        "items": [
+          {
+            "t": "Write dated notes in a private notebook",
+            "a": 0,
+            "why": "Dated, private records help prove when you conceived the idea."
+          },
+          {
+            "t": "Tell a mentor only the problem you are solving, with no solution details",
+            "a": 0,
+            "why": "High-level problem statements reveal little. Keep the technical solution out."
+          },
+          {
+            "t": "Show your working prototype at a hackathon demo",
+            "a": 1,
+            "why": "A public demo can count as disclosure. File a provisional first if the idea matters."
+          },
+          {
+            "t": "Upload your thesis with the full method to the university repository",
+            "a": 1,
+            "why": "Repositories are public. Time uploads around your filing."
+          },
+          {
+            "t": "Explain the technical details to a classmate who is not a co-inventor, with no NDA",
+            "a": 1,
+            "why": "Without a duty of confidentiality, this can become a disclosure."
+          },
+          {
+            "t": "Post a \"sneak peek\" video showing how it works",
+            "a": 1,
+            "why": "Public video is public disclosure."
+          },
+          {
+            "t": "Describe the idea to an IP expert under a confidentiality arrangement",
+            "a": 0,
+            "why": "This is the right way to seek advice. Confirm the confidentiality terms first."
+          }
+        ]
+      },
       "quiz": [
         {
-          "question": "What should you do before posting full technical details of a potentially patentable idea publicly?",
-          "options": ["Nothing, it is automatically patented", "Check with an IP office or professional first"],
-          "answerIndex": 1
+          "q": "Which could count as public disclosure?",
+          "o": [
+            "A conference poster",
+            "A public GitHub repo with the method",
+            "A social video of the working prototype",
+            "All of these"
+          ],
+          "a": 3,
+          "why": "Any of these can make the invention public."
+        },
+        {
+          "q": "What is the safest assumption about a grace period in India?",
+          "o": [
+            "You always get 12 months",
+            "Exceptions are very narrow, so assume none",
+            "Social posts never count",
+            "Only journals count"
+          ],
+          "a": 1,
+          "why": "Plan as if there is no grace period, then confirm with an expert."
+        },
+        {
+          "q": "Before sharing technical details with an outsider you should...",
+          "o": [
+            "Post first, ask later",
+            "Get expert advice and a non-disclosure agreement",
+            "Nothing special",
+            "Wait until after grant"
+          ],
+          "a": 1,
+          "why": "Confidentiality should be in place before details are shared."
+        },
+        {
+          "q": "You have already posted details. What next?",
+          "o": [
+            "Say nothing",
+            "Note what, when, where and tell an expert quickly",
+            "File without telling anyone",
+            "Post more to build interest"
+          ],
+          "a": 1,
+          "why": "Early, honest information lets the expert advise on the options."
         }
       ]
     },
     {
-      "id": "indian_filing_journey",
-      "title": "5. The Indian Filing Journey",
-      "status": "needs expert review",
-      "summary": "High-level stages: provisional vs. complete filing, publication, examination, grant.",
-      "content": [
-        "Innovators often start with a provisional specification (to secure a priority date while completing experiments) followed by a complete specification within 12 months.",
-        "Typical steps include filing, publication, Request for Examination (RFE), responding to the First Examination Report (FER), and potential grant.",
-        "Fees, timelines, and campus/startup concessions change over time — always verify current rules on the official IP India website or with a registered patent agent."
+      "id": "m5",
+      "title": "The filing journey in India",
+      "mins": 5,
+      "blurb": "From provisional to grant, step by step.",
+      "lessons": [
+        {
+          "h": "Provisional or complete",
+          "p": [
+            "A provisional application records your idea and fixes an early date while you keep developing it. A complete specification, with the full description and the claims, has to follow within 12 months. The earliest date is your priority date."
+          ],
+          "pts": [
+            "Claims are the legally important part. They define what is protected.",
+            "Experts usually draft them."
+          ]
+        },
+        {
+          "h": "After filing",
+          "p": [
+            "Applications are generally published about 18 months from the earliest priority date, and you can ask for earlier publication. To get examined, you must formally request examination within the prescribed time (check the current limit). The examiner then issues an examination report and you reply."
+          ],
+          "pts": [
+            "Expect objections. Replying well, sometimes with a hearing, is normal."
+          ]
+        },
+        {
+          "h": "Opposition and grant",
+          "p": [
+            "Anyone may file a pre-grant opposition after publication and before grant. After grant, a post-grant opposition can be filed within 12 months of the publication of the grant. If objections are resolved, the patent is granted."
+          ],
+          "pts": [
+            "A granted patent lasts up to 20 years from the filing date.",
+            "Renewal fees must be paid regularly to keep it in force."
+          ]
+        },
+        {
+          "h": "Costs and support",
+          "p": [
+            "Official fees differ by applicant type. Startups, small entities and educational institutions can get reduced fees, and government schemes support facilitators for startups. Always check the current fee schedule."
+          ],
+          "pts": [
+            "See the Learn page for official portals and schemes.",
+            "Extending abroad is a separate step and cost."
+          ]
+        }
       ],
+      "activity": {
+        "type": "order",
+        "title": "Put the journey in order",
+        "intro": "Tap the steps in the order they usually happen. Tap a chosen step to remove it.",
+        "items": [
+          "Record the idea and check prior art",
+          "File a provisional application",
+          "File the complete specification with claims (within 12 months)",
+          "Publication of the application",
+          "Request for examination",
+          "Examination report and your reply",
+          "Grant, then renewal fees to keep it alive"
+        ],
+        "why": "Timelines vary: for example, a request for examination can be made earlier, though examination follows publication. Check the current rules with your expert."
+      },
       "quiz": [
         {
-          "question": "How long do you generally have to follow a provisional filing with a complete specification in India?",
-          "options": ["3 months", "12 months", "5 years"],
-          "answerIndex": 1
+          "q": "After a provisional filing, the complete specification is due within...",
+          "o": [
+            "6 months",
+            "12 months",
+            "24 months",
+            "36 months"
+          ],
+          "a": 1,
+          "why": "The standard window is 12 months from the provisional filing."
+        },
+        {
+          "q": "Who can file a pre-grant opposition?",
+          "o": [
+            "Only competitors",
+            "Any person",
+            "Only the inventor",
+            "Only the patent office"
+          ],
+          "a": 1,
+          "why": "Under Section 25(1), any person may oppose before grant."
+        },
+        {
+          "q": "Which part of an application defines the scope of protection?",
+          "o": [
+            "The abstract",
+            "The title",
+            "The claims",
+            "The drawings"
+          ],
+          "a": 2,
+          "why": "The claims set the legal boundary of the patent."
+        },
+        {
+          "q": "To keep a granted patent in force you must...",
+          "o": [
+            "Pay renewal fees",
+            "Do nothing",
+            "File an annual report",
+            "Re-apply every 5 years"
+          ],
+          "a": 0,
+          "why": "Renewal fees are due regularly, up to the 20-year limit."
         }
       ]
     },
     {
-      "id": "inventors_teams_ai",
-      "title": "6. Inventors, Teams & AI Tools",
-      "status": "needs expert review",
-      "summary": "Tracking co-inventors, licences, coursework/funding obligations, and AI use.",
-      "content": [
-        "An inventor is someone who makes an intellectual contribution to the inventive concept — not merely someone who runs routine instructions or lends funding.",
-        "Track coursework links, scholarships, external sponsors, open-source software licences, and dataset licences before filing.",
-        "Be transparent about any AI tools used during drafting or coding, and never paste confidential unpublished inventions into public cloud AI tools without permission."
+      "id": "m6",
+      "title": "Inventors, teams and AI tools",
+      "mins": 4,
+      "blurb": "Who counts as an inventor, and how to use AI without getting burned.",
+      "lessons": [
+        {
+          "h": "Who is an inventor?",
+          "p": [
+            "Inventors are the people who contributed to the inventive concept itself. Funding, supervising routine work or building something exactly to someone else's specification usually does not make a person an inventor. The applicant, who files and may own the patent, is often the institution under its policy."
+          ],
+          "pts": [
+            "Always read your university's IPR policy.",
+            "Disputes are hard to fix later, so decide early and write it down."
+          ]
+        },
+        {
+          "h": "Good team habits",
+          "p": [
+            "Most trouble comes from unclear roles."
+          ],
+          "pts": [
+            "Keep dated notes of who contributed what.",
+            "Agree inventorship and ownership in writing.",
+            "Use NDAs and MoUs with outside collaborators or companies."
+          ]
+        },
+        {
+          "h": "Using AI tools wisely",
+          "p": [
+            "AI assistants are useful for structuring a search, summarising and pressure-testing your thinking. They can also invent references, miss relevant patents and sound sure about the wrong thing. They are tools: you and your team remain responsible for the invention, the facts and the filing."
+          ],
+          "pts": [
+            "Never put confidential build details in a tool whose terms you have not checked.",
+            "AI is not a substitute for a prior-art search or legal advice."
+          ]
+        },
+        {
+          "h": "Verify, then trust",
+          "p": [
+            "Treat every AI output as a draft from a keen but unreliable assistant."
+          ],
+          "pts": [
+            "Open every reference and confirm it exists and says what is claimed.",
+            "Cross-check important points with a second source or tool.",
+            "Keep your own search log and bring it to the expert."
+          ]
+        }
       ],
+      "activity": {
+        "type": "classify",
+        "title": "Likely co-inventor?",
+        "intro": "Sort each person. Real cases need expert advice.",
+        "options": [
+          "Likely a co-inventor",
+          "Probably not an inventor"
+        ],
+        "items": [
+          {
+            "t": "You and a teammate who together devised the core sensing method",
+            "a": 0,
+            "why": "Both contributed to the inventive concept."
+          },
+          {
+            "t": "A supervisor who suggested a key technical change that ended up in the solution",
+            "a": 0,
+            "why": "A real contribution to the inventive concept counts, whatever the person's title."
+          },
+          {
+            "t": "A technician who built the circuit exactly as you specified",
+            "a": 1,
+            "why": "Carrying out instructions without contributing to the concept usually is not inventing."
+          },
+          {
+            "t": "A friend who paid for the prototype but gave no technical input",
+            "a": 1,
+            "why": "Funding is not an inventive contribution."
+          },
+          {
+            "t": "A teammate who only wrote the final report",
+            "a": 1,
+            "why": "Documenting the work is valuable but is not conceiving the invention."
+          },
+          {
+            "t": "An AI chatbot that suggested a few options you then evaluated and developed",
+            "a": 1,
+            "why": "It is a tool. The people who make the inventive choices are responsible for the invention."
+          }
+        ]
+      },
       "quiz": [
         {
-          "question": "Who should generally be listed in your intake sheet's licence section?",
-          "options": ["Only paid software", "All third-party software, datasets, and open-source components used"],
-          "answerIndex": 1
+          "q": "What makes someone an inventor?",
+          "o": [
+            "Paying for the project",
+            "Contributing to the inventive concept",
+            "Supervising routine work",
+            "Writing the report"
+          ],
+          "a": 1,
+          "why": "Inventorship follows contribution to the concept."
+        },
+        {
+          "q": "An AI gives you a list of papers. What do you do?",
+          "o": [
+            "Trust it",
+            "Check each one exists and supports the claim",
+            "Paste it into the form",
+            "Ignore AI entirely"
+          ],
+          "a": 1,
+          "why": "AI tools can produce convincing but false references."
+        },
+        {
+          "q": "Before pasting idea details into a public AI tool you should...",
+          "o": [
+            "Include every detail for best results",
+            "Keep it high-level and avoid confidential build details",
+            "Nothing",
+            "Ask the AI if it is confidential"
+          ],
+          "a": 1,
+          "why": "Check the terms and keep sensitive details out."
+        },
+        {
+          "q": "Who owns an invention made on campus?",
+          "o": [
+            "Always the student",
+            "It depends: check the university's IPR policy and agreements",
+            "Always a company",
+            "Nobody"
+          ],
+          "a": 1,
+          "why": "Ownership depends on policy and contracts."
         }
       ]
     }
-  ],
-  "glossary": [
-    { "term": "Prior art", "definition": "Any publicly available information predating a filing date that may relate to an invention." },
-    { "term": "Provisional specification", "definition": "An initial filing describing the core idea to establish an early priority date." },
-    { "term": "Section 3", "definition": "Section of India's Patents Act, 1970 describing categories not treated as patentable inventions." },
-    { "term": "Technical effect", "definition": "A concrete, observable technical improvement produced by a solution." },
-    { "term": "Freedom to Operate (FTO)", "definition": "Checking whether using or selling a product could conflict with existing active patents." },
-    { "term": "NDA", "definition": "Non-Disclosure Agreement used to keep shared technical details confidential." },
-    { "term": "IPC / CPC", "definition": "International and Cooperative Patent Classification codes used to group inventions by topic." }
   ]
 }
