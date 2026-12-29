@@ -11,14 +11,12 @@ enum PrivacyMode {
   search(
     label: 'Search',
     shortLabel: 'Search',
-    description:
-        'Only short keywords and DOIs leave the device, shown for editing before first send.',
+    description: 'Only short keywords and DOIs leave the device, shown for editing before first send.',
   ),
   cloudAssist(
     label: 'Cloud assist',
     shortLabel: 'Cloud',
-    description:
-        'Opt-in per request. Exact text and provider are shown and require confirmation.',
+    description: 'Opt-in per request. Exact text and provider are shown and require confirmation.',
   );
 
   const PrivacyMode({
@@ -64,33 +62,34 @@ class EgressLogEntry {
   final String reason;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'timestamp': timestamp.toIso8601String(),
-        'mode': mode.name,
-        'purpose': purpose.name,
-        'uri': uri,
-        'payloadPreview': payloadPreview,
-        'allowed': allowed,
-        'reason': reason,
-      };
+    'id': id,
+    'timestamp': timestamp.toIso8601String(),
+    'mode': mode.name,
+    'purpose': purpose.name,
+    'uri': uri,
+    'payloadPreview': payloadPreview,
+    'allowed': allowed,
+    'reason': reason,
+  };
 
   factory EgressLogEntry.fromJson(Map<String, dynamic> json) => EgressLogEntry(
-        id: json['id'] as String? ?? '',
-        timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ??
-            DateTime.fromMillisecondsSinceEpoch(0),
-        mode: PrivacyMode.values.firstWhere(
-          (m) => m.name == json['mode'],
-          orElse: () => PrivacyMode.localOnly,
-        ),
-        purpose: EgressPurpose.values.firstWhere(
-          (p) => p.name == json['purpose'],
-          orElse: () => EgressPurpose.keywordSearch,
-        ),
-        uri: json['uri'] as String? ?? '',
-        payloadPreview: json['payloadPreview'] as String? ?? '',
-        allowed: json['allowed'] as bool? ?? false,
-        reason: json['reason'] as String? ?? '',
-      );
+    id: json['id'] as String? ?? '',
+    timestamp:
+        DateTime.tryParse(json['timestamp'] as String? ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0),
+    mode: PrivacyMode.values.firstWhere(
+      (m) => m.name == json['mode'],
+      orElse: () => PrivacyMode.localOnly,
+    ),
+    purpose: EgressPurpose.values.firstWhere(
+      (p) => p.name == json['purpose'],
+      orElse: () => EgressPurpose.keywordSearch,
+    ),
+    uri: json['uri'] as String? ?? '',
+    payloadPreview: json['payloadPreview'] as String? ?? '',
+    allowed: json['allowed'] as bool? ?? false,
+    reason: json['reason'] as String? ?? '',
+  );
 }
 
 /// Typed outbound request routed strictly through [EgressGate].
@@ -175,9 +174,9 @@ class EgressGate {
     EgressTransport? transport,
     List<EgressLogEntry>? initialLog,
     this.onLogChanged,
-  })  : mode = initialMode,
-        _transport = transport ?? IoHttpEgressTransport(),
-        _log = List<EgressLogEntry>.from(initialLog ?? const []);
+  }) : mode = initialMode,
+       _transport = transport ?? IoHttpEgressTransport(),
+       _log = List<EgressLogEntry>.from(initialLog ?? const []);
 
   PrivacyMode mode;
   final EgressTransport _transport;
@@ -218,7 +217,9 @@ class EgressGate {
     }
 
     await targetFile.parent.create(recursive: true);
-    var existingBytes = await targetFile.exists() ? await targetFile.length() : 0;
+    var existingBytes = await targetFile.exists()
+        ? await targetFile.length()
+        : 0;
     if (expectedTotalBytes > 0 && existingBytes > expectedTotalBytes) {
       await targetFile.delete();
       existingBytes = 0;
@@ -252,7 +253,10 @@ class EgressGate {
       }
       if (ioRes.statusCode == 416) {
         // Range already satisfied — assume file complete.
-        onProgress(existingBytes, expectedTotalBytes > 0 ? expectedTotalBytes : existingBytes);
+        onProgress(
+          existingBytes,
+          expectedTotalBytes > 0 ? expectedTotalBytes : existingBytes,
+        );
         return ioRes.statusCode;
       }
       if (ioRes.statusCode != 200 && ioRes.statusCode != 206) {
@@ -308,14 +312,52 @@ class EgressGate {
       case PrivacyMode.localOnly:
         return 'Blocked: app is in Local only mode.';
       case PrivacyMode.search:
-        if (request.purpose == EgressPurpose.keywordSearch ||
-            request.purpose == EgressPurpose.doiLookup) {
+        if (request.purpose == EgressPurpose.keywordSearch) {
+          if (!const {
+            'api.openalex.org',
+            'api.crossref.org',
+          }.contains(request.uri.host)) {
+            return 'Blocked: this search provider is not enabled.';
+          }
           if (!request.userConfirmed) {
-            return 'Blocked: keywords/DOIs require user review before sending.';
+            return 'Blocked: keywords require user review before sending.';
           }
           if ((request.body ?? '').length > 500 ||
+              request.payloadPreview.trim().isEmpty ||
               request.payloadPreview.length > 500) {
-            return 'Blocked: Search mode allows only short keywords and DOIs.';
+            return 'Blocked: Search mode allows only short keywords.';
+          }
+          final queryParameter = request.uri.host == 'api.openalex.org'
+              ? 'search'
+              : 'query.bibliographic';
+          if (request.body != null ||
+              request.uri.queryParameters[queryParameter] !=
+                  request.payloadPreview.trim()) {
+            return 'Blocked: only the reviewed keyword string may be sent.';
+          }
+          return null;
+        }
+        if (request.purpose == EgressPurpose.doiLookup) {
+          if (request.uri.host != 'api.crossref.org') {
+            return 'Blocked: DOI checks must use the Crossref provider.';
+          }
+          if (!request.userConfirmed) {
+            return 'Blocked: DOI strings require user review before sending.';
+          }
+          if ((request.body ?? '').length > 500 ||
+              request.payloadPreview.length > 500 ||
+              !RegExp(r'^10\.\d{4,9}/\S+$')
+                  .hasMatch(request.payloadPreview.trim())) {
+            return 'Blocked: DOI lookup requires a short DOI identifier.';
+          }
+          final uriDoi = request.uri.pathSegments.isEmpty
+              ? ''
+              : request.uri.pathSegments.last;
+          if (request.body != null ||
+              request.uri.queryParameters.isNotEmpty ||
+              uriDoi.toLowerCase() !=
+                  request.payloadPreview.trim().toLowerCase()) {
+            return 'Blocked: only the reviewed DOI string may be sent.';
           }
           return null;
         }

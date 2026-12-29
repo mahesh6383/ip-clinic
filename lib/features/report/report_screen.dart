@@ -448,7 +448,7 @@ class _ReportScreenState extends State<ReportScreen> {
             const SizedBox(height: 4),
           ],
           if (ctrl.retrievedPapers.isNotEmpty) ...[
-            _sub('References (OpenAlex)'),
+            _sub('Retrieved scholarly records'),
             for (var i = 0; i < ctrl.retrievedPapers.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),

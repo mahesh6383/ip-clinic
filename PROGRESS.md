@@ -8,8 +8,10 @@
 ## Latest work (2026-12-30)
 - Report overview now falls back to idea intake values and makes missing technical effects explicit. Market view now renders every existing model output field, with a clear empty result state.
 - Pipeline timeline now displays per-stage wall time and whether the stage retried.
+- Search mode now has a Crossref scholarly metadata adapter alongside OpenAlex. Search sends only the exact reviewed keyword string to both providers, deduplicates DOI/title matches, and stores provider provenance on each record. The pipeline no longer silently starts keyword or DOI requests; explicit search and DOI review dialogs are required.
 - `flutter analyze`: passed. `git diff --check`: passed. `flutter test` stopped before running tests because disk space ran out compiling a macOS `objective_c` hook.
-- User-requested project cleanup ran with `flutter clean`; removed only regenerable `build/`, `.dart_tool/`, and Flutter plugin metadata. Removed the temporary APK copy created during inspection. Disk reports about 1.8 GiB available. Shared `~/.pub-cache` was left intact because it contains packages for Flutter tooling and may serve other projects.
+- User-requested cleanup removed regenerable `build/`, `.dart_tool/`, Flutter plugin metadata, the temporary APK copy created during inspection, and the 91 package versions pinned by this app's lockfile (about 143 MiB) from the shared Dart cache. Unrelated Flutter/tooling and other package cache entries were preserved. Disk reported about 2.0 GiB available after cleanup.
+- Current increment is being validated by GitHub Actions after the prior report update was pushed. Local dependency cache remains cleared so CI can perform `pub get`, analysis, tests, and Android build remotely.
 
 ## Dependencies added
 - `flutter_edge_ai` (`2.9.6`) + `flutter_edge_ai_litertlm` (`1.25.2`): Dart/FFI LiteRT-LM bindings (strictly `.fromFile()`, never `.fromNetwork()`).
@@ -99,6 +101,7 @@
 - macOS and Windows release builds (deferred until Android is ready).
 
 ## Next
-1. Design source-specific retrieval and eight-stage orchestration with clear provenance, reviewed search terms, caching, rate-limit/backoff, and no autonomous network access outside `EgressGate`.
-2. Add constrained local editing actions for idea, intake sheet, and manuscript with preview and explicit apply; then redesign the end-user report flow.
-3. Benchmark and improve stage latency and quality on the phone before changing model weights or expanding the agent graph.
+1. Extend evidence retrieval with permitted patent and public-data providers (EPO/Lens credentials and terms require review; do not automate PATENTSCOPE scraping).
+2. Design stage-specific evidence bundles, strict schemas, caching, rate-limit/backoff, and a deterministic eight-stage orchestrator with model calls limited to drafting/reasoning.
+3. Add constrained local editing actions for idea, intake sheet, and manuscript with preview and explicit apply; then redesign the end-user report flow.
+4. Benchmark and improve stage latency and quality on the phone before changing model weights or expanding the agent graph.

@@ -39,7 +39,7 @@ class _PipelineScreenState extends State<PipelineScreen> {
     super.dispose();
   }
 
-  Future<void> _confirmAndSearchOpenAlex() async {
+  Future<void> _confirmAndSearchSources() async {
     final ctrl = widget.controller;
     if (_keywordsCtrl.text.trim().isEmpty) {
       _keywordsCtrl.text = ctrl.extractSearchQuery();
@@ -47,13 +47,13 @@ class _PipelineScreenState extends State<PipelineScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Fetch real papers (OpenAlex)'),
+        title: const Text('Search research sources'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Only these short keywords leave your device. Your idea description stays inside the sandbox.',
+              'This exact keyword string will be sent to OpenAlex and Crossref. Your idea description, follow-up answers, and report stay on this device.',
             ),
             const SizedBox(height: 10),
             TextField(
@@ -86,6 +86,94 @@ class _PipelineScreenState extends State<PipelineScreen> {
         keywords: _keywordsCtrl.text.trim(),
         userConfirmed: true,
       );
+    }
+  }
+
+  Future<void> _confirmAndVerifyDois(AppController ctrl) async {
+    final dois = ctrl.retrievedPapers
+        .map((paper) => paper.doi.trim())
+        .where((doi) => doi.isNotEmpty)
+        .toSet()
+        .toList();
+    if (dois.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('These records do not contain any DOIs to check.'),
+        ),
+      );
+      return;
+    }
+    final doiEditor = TextEditingController(text: dois.join('\n'));
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Review DOI strings for Crossref'),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Remove any DOI strings you do not want checked. No idea details will be sent.',
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: doiEditor,
+                    minLines: 2,
+                    maxLines: 6,
+                    decoration: const InputDecoration(
+                      labelText: 'DOIs sent to Crossref',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Check these DOIs'),
+            ),
+          ],
+        ),
+      );
+      if (ok == true) {
+        final selectedDois = doiEditor.text
+            .split(RegExp(r'[\s,;]+'))
+            .map((doi) => doi.trim())
+            .where((doi) => doi.isNotEmpty)
+            .toSet();
+        final existing = dois.map((doi) => doi.toLowerCase()).toSet();
+        if (selectedDois.any((doi) => !existing.contains(doi.toLowerCase()))) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Only DOI strings attached to these records can be checked.',
+                ),
+              ),
+            );
+          }
+          return;
+        }
+        if (ctrl.egressGate.mode == PrivacyMode.localOnly) {
+          await ctrl.setPrivacyMode(PrivacyMode.search);
+        }
+        await ctrl.verifyRetrievedDoisWithCrossref(
+          userConfirmed: true,
+          selectedDois: selectedDois.toList(),
+        );
+      }
+    } finally {
+      doiEditor.dispose();
     }
   }
 
@@ -181,9 +269,9 @@ class _PipelineScreenState extends State<PipelineScreen> {
                     OutlinedButton.icon(
                       onPressed: ctrl.isSearchingPapers
                           ? null
-                          : _confirmAndSearchOpenAlex,
+                          : _confirmAndSearchSources,
                       icon: const Icon(Icons.travel_explore),
-                      label: const Text('Fetch real papers'),
+                      label: const Text('Search sources'),
                     ),
                   ],
                 ),
@@ -303,16 +391,14 @@ class _PipelineScreenState extends State<PipelineScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Real Papers Retrieved (${ctrl.retrievedPapers.length})',
+                          'Research Records Retrieved (${ctrl.retrievedPapers.length})',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                       TextButton(
                         onPressed: ctrl.isSearchingPapers
                             ? null
-                            : () => ctrl.verifyRetrievedDoisWithCrossref(
-                                userConfirmed: true,
-                              ),
+                            : () => _confirmAndVerifyDois(ctrl),
                         child: const Text('Verify DOIs'),
                       ),
                     ],
@@ -344,6 +430,12 @@ class _PipelineScreenState extends State<PipelineScreen> {
                                         fontWeight: FontWeight.w600,
                                         fontSize: 13,
                                       ),
+                                    ),
+                                    Text(
+                                      'Source: ${p.sourceName}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall,
                                     ),
                                     Text(
                                       '${p.authors.take(3).join(', ')}${p.year != null ? ' (${p.year})' : ''}${p.venue.isNotEmpty ? ' • ${p.venue}' : ''}',

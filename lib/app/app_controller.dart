@@ -560,38 +560,6 @@ class AppController extends ChangeNotifier {
         pipelineStatusNote = 'Step ${def.number} of 8: ${def.title}...';
         notifyListeners();
 
-        // Automatically fetch real OpenAlex papers on Stage 2 if Search mode is enabled.
-        if (def.id == 'literature' &&
-            egressGate.mode != PrivacyMode.localOnly &&
-            retrievedPapers.isEmpty) {
-          final q = extractSearchQuery();
-          if (q.isNotEmpty) {
-            pipelineStatusNote =
-                'Step 2 of 8: Searching OpenAlex for real papers...';
-            notifyListeners();
-            try {
-              retrievedPapers = await researchClient.searchOpenAlex(
-                keywords: q,
-                userConfirmed: true,
-              );
-              await store.setRetrievedPapers(
-                retrievedPapers.map((p) => p.toJson()).toList(),
-              );
-            } catch (e) {
-              researchStatus = 'OpenAlex search skipped: $e';
-            }
-          }
-        }
-
-        // Automatically verify DOIs via Crossref on Stage 7 if Search mode is enabled.
-        if (def.id == 'review' &&
-            egressGate.mode != PrivacyMode.localOnly &&
-            retrievedPapers.isNotEmpty) {
-          pipelineStatusNote = 'Step 7 of 8: Checking DOIs against Crossref...';
-          notifyListeners();
-          await verifyRetrievedDoisWithCrossref(userConfirmed: true);
-        }
-
         await _runSingleStage(def);
       }
       pipelineStatusNote =
@@ -750,6 +718,11 @@ class AppController extends ChangeNotifier {
           'Local only mode: tap "Fetch real papers" (keywords only) to attach real OpenAlex & Crossref records.',
         );
       }
+      if (def.id == 'literature' && retrievedPapers.isEmpty) {
+        warnings.add(
+          'No research records are attached. Search with reviewed keywords to add OpenAlex and Crossref records, or continue locally.',
+        );
+      }
 
       stageResults[def.id] = StageResult(
         stageId: def.id,
@@ -842,18 +815,46 @@ class AppController extends ChangeNotifier {
     required bool userConfirmed,
   }) async {
     isSearchingPapers = true;
-    researchStatus = 'Searching OpenAlex with keywords only...';
+    researchStatus =
+        'Searching OpenAlex and Crossref with reviewed keywords...';
     notifyListeners();
     try {
-      final results = await researchClient.searchOpenAlex(
-        keywords: keywords,
-        userConfirmed: userConfirmed,
+      final providerResults = await Future.wait([
+        _captureSearchProvider(
+          () => researchClient.searchOpenAlex(
+            keywords: keywords,
+            userConfirmed: userConfirmed,
+          ),
+        ),
+        _captureSearchProvider(
+          () => researchClient.searchCrossref(
+            keywords: keywords,
+            userConfirmed: userConfirmed,
+          ),
+        ),
+      ]);
+      final openAlex = providerResults[0];
+      final crossref = providerResults[1];
+      retrievedPapers = _deduplicatePapers([
+        ...openAlex.papers,
+        ...crossref.papers,
+      ]);
+      await store.setRetrievedPapers(
+        retrievedPapers.map((p) => p.toJson()).toList(),
       );
-      retrievedPapers = results;
-      await store.setRetrievedPapers(results.map((p) => p.toJson()).toList());
-      researchStatus = results.isEmpty
-          ? 'No papers found for "$keywords".'
-          : 'Retrieved ${results.length} real paper(s) from OpenAlex.';
+      final providers = <String>[
+        if (openAlex.error == null) 'OpenAlex ${openAlex.papers.length}',
+        if (crossref.error == null) 'Crossref ${crossref.papers.length}',
+      ];
+      final errors = <String>[
+        if (openAlex.error != null) 'OpenAlex failed: ${openAlex.error}',
+        if (crossref.error != null) 'Crossref failed: ${crossref.error}',
+      ];
+      researchStatus = retrievedPapers.isEmpty
+          ? (errors.isEmpty
+                ? 'No papers found for "$keywords".'
+                : errors.join(' • '))
+          : 'Retrieved ${retrievedPapers.length} distinct records (${providers.join(', ')}).${errors.isEmpty ? '' : ' ${errors.join(' • ')}'}';
     } catch (e) {
       researchStatus = 'Search blocked or failed: $e';
     } finally {
@@ -862,9 +863,36 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<({List<PaperRecord> papers, String? error})> _captureSearchProvider(
+    Future<List<PaperRecord>> Function() search,
+  ) async {
+    try {
+      return (papers: await search(), error: null);
+    } catch (e) {
+      return (papers: const <PaperRecord>[], error: e.toString());
+    }
+  }
+
+  List<PaperRecord> _deduplicatePapers(List<PaperRecord> records) {
+    final seen = <String>{};
+    final unique = <PaperRecord>[];
+    for (final paper in records) {
+      final doi = paper.doi.trim().toLowerCase();
+      final title = paper.title.trim().toLowerCase().replaceAll(
+        RegExp(r'\s+'),
+        ' ',
+      );
+      final key = doi.isNotEmpty ? 'doi:$doi' : 'title:$title';
+      if (title.isNotEmpty && seen.add(key)) unique.add(paper);
+    }
+    return unique;
+  }
+
   Future<void> verifyRetrievedDoisWithCrossref({
     required bool userConfirmed,
+    List<String>? selectedDois,
   }) async {
+    final selected = selectedDois?.map((doi) => doi.toLowerCase()).toSet();
     isSearchingPapers = true;
     researchStatus = 'Checking DOIs against Crossref...';
     notifyListeners();
@@ -872,7 +900,8 @@ class AppController extends ChangeNotifier {
       var verified = 0;
       final updated = <PaperRecord>[];
       for (final p in retrievedPapers) {
-        if (p.doi.isEmpty) {
+        if (p.doi.isEmpty ||
+            (selected != null && !selected.contains(p.doi.toLowerCase()))) {
           updated.add(p);
           continue;
         }

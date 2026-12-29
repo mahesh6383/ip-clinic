@@ -24,11 +24,11 @@ class _FakeResearchTransport implements EgressTransport {
               'doi': 'https://doi.org/10.1000/grain-2025',
               'authorships': [
                 {
-                  'author': {'display_name': 'A. Rao'}
-                }
+                  'author': {'display_name': 'A. Rao'},
+                },
               ],
               'primary_location': {
-                'source': {'display_name': 'AgriSensors Journal'}
+                'source': {'display_name': 'AgriSensors Journal'},
               },
               'abstract_inverted_index': {
                 'Solar': [0],
@@ -37,8 +37,47 @@ class _FakeResearchTransport implements EgressTransport {
                 'for': [3],
                 'grain.': [4],
               },
-            }
-          ]
+            },
+          ],
+        }),
+      );
+    }
+    if (request.uri.host == 'api.crossref.org' &&
+        request.uri.path == '/works') {
+      return EgressResponse(
+        statusCode: 200,
+        body: jsonEncode({
+          'message': {
+            'items': [
+              {
+                'title': ['Solar Grain Moisture Sensing Review'],
+                'DOI': '10.1000/grain-2025',
+                'URL': 'https://doi.org/10.1000/grain-2025',
+                'author': [
+                  {'given': 'A.', 'family': 'Rao'},
+                ],
+                'published': {
+                  'date-parts': [
+                    [2025],
+                  ],
+                },
+                'container-title': ['AgriSensors Journal'],
+              },
+              {
+                'title': ['Low-Cost Grain Storage Monitoring'],
+                'DOI': '10.1000/storage-2024',
+                'author': [
+                  {'given': 'M.', 'family': 'Singh'},
+                ],
+                'published': {
+                  'date-parts': [
+                    [2024],
+                  ],
+                },
+                'container-title': ['Rural Systems'],
+              },
+            ],
+          },
         }),
       );
     }
@@ -49,64 +88,105 @@ class _FakeResearchTransport implements EgressTransport {
 void main() {
   test('ResearchClient is blocked in Local only mode', () async {
     final transport = _FakeResearchTransport();
-    final gate = EgressGate(initialMode: PrivacyMode.localOnly, transport: transport);
+    final gate = EgressGate(
+      initialMode: PrivacyMode.localOnly,
+      transport: transport,
+    );
     final client = ResearchClient(egressGate: gate);
 
     await expectLater(
       client.searchOpenAlex(keywords: 'solar grain', userConfirmed: true),
       throwsA(isA<EgressBlockedException>()),
     );
+    await expectLater(
+      client.searchCrossref(keywords: 'solar grain', userConfirmed: true),
+      throwsA(isA<EgressBlockedException>()),
+    );
     expect(transport.calls, 0);
   });
 
-  test('ResearchClient fetches OpenAlex papers & verifies DOI in Search mode', () async {
-    final transport = _FakeResearchTransport();
-    final gate = EgressGate(initialMode: PrivacyMode.search, transport: transport);
-    final client = ResearchClient(egressGate: gate);
+  test(
+    'ResearchClient fetches OpenAlex papers & verifies DOI in Search mode',
+    () async {
+      final transport = _FakeResearchTransport();
+      final gate = EgressGate(
+        initialMode: PrivacyMode.search,
+        transport: transport,
+      );
+      final client = ResearchClient(egressGate: gate);
 
-    final papers = await client.searchOpenAlex(
-      keywords: 'solar grain moisture',
-      userConfirmed: true,
-    );
-    expect(papers.length, 1);
-    expect(papers.first.doi, '10.1000/grain-2025');
-    expect(papers.first.authors, ['A. Rao']);
-    expect(papers.first.abstractText, 'Solar moisture sensing for grain.');
+      final papers = await client.searchOpenAlex(
+        keywords: 'solar grain moisture',
+        userConfirmed: true,
+      );
+      expect(papers.length, 1);
+      expect(papers.first.doi, '10.1000/grain-2025');
+      expect(papers.first.authors, ['A. Rao']);
+      expect(papers.first.abstractText, 'Solar moisture sensing for grain.');
 
-    final ok = await client.verifyDoiWithCrossref(
-      doi: papers.first.doi,
-      userConfirmed: true,
-    );
-    expect(ok, isTrue);
-    expect(transport.calls, 2);
-  });
+      final ok = await client.verifyDoiWithCrossref(
+        doi: papers.first.doi,
+        userConfirmed: true,
+      );
+      expect(ok, isTrue);
+      expect(transport.calls, 2);
+    },
+  );
 
-  test('ManuscriptFormatter includes disclaimer, intake & retrieved citations', () {
-    final idea = IdeaInput(
-      kind: 'device',
-      workingTitle: 'Solar Grain Probe',
-      problem: 'High post-harvest grain loss.',
-      solution: 'Passive capacitive solar probe.',
-    );
-    const paper = PaperRecord(
-      title: 'Solar Grain Moisture Sensing Review',
-      year: 2025,
-      authors: ['A. Rao'],
-      venue: 'AgriSensors Journal',
-      doi: '10.1000/grain-2025',
-      url: 'https://doi.org/10.1000/grain-2025',
-      verifiedByCrossref: true,
-    );
+  test(
+    'ResearchClient searches Crossref with reviewed keywords and labels source',
+    () async {
+      final transport = _FakeResearchTransport();
+      final gate = EgressGate(
+        initialMode: PrivacyMode.search,
+        transport: transport,
+      );
+      final client = ResearchClient(egressGate: gate);
 
-    final draft = ManuscriptFormatter.buildDraft(
-      idea: idea,
-      stageResults: const {},
-      retrievedPapers: const [paper],
-    );
-    expect(draft, contains(kMandatoryDisclaimer));
-    expect(draft, contains('Solar Grain Probe'));
-    expect(draft, contains('10.1000/grain-2025'));
-    expect(draft, contains('[Crossref verified]'));
-    expect(draft, contains('Section 3'));
-  });
+      final papers = await client.searchCrossref(
+        keywords: 'solar grain moisture',
+        userConfirmed: true,
+      );
+
+      expect(papers.length, 2);
+      expect(papers.first.sourceName, 'Crossref');
+      expect(papers.first.doi, '10.1000/grain-2025');
+      expect(papers.first.year, 2025);
+      expect(papers.first.authors, ['A. Rao']);
+      expect(gate.log.single.payloadPreview, 'solar grain moisture');
+      expect(gate.log.single.uri, contains('api.crossref.org/works'));
+    },
+  );
+
+  test(
+    'ManuscriptFormatter includes disclaimer, intake & retrieved citations',
+    () {
+      final idea = IdeaInput(
+        kind: 'device',
+        workingTitle: 'Solar Grain Probe',
+        problem: 'High post-harvest grain loss.',
+        solution: 'Passive capacitive solar probe.',
+      );
+      const paper = PaperRecord(
+        title: 'Solar Grain Moisture Sensing Review',
+        year: 2025,
+        authors: ['A. Rao'],
+        venue: 'AgriSensors Journal',
+        doi: '10.1000/grain-2025',
+        url: 'https://doi.org/10.1000/grain-2025',
+        verifiedByCrossref: true,
+      );
+
+      final draft = ManuscriptFormatter.buildDraft(
+        idea: idea,
+        stageResults: const {},
+        retrievedPapers: const [paper],
+      );
+      expect(draft, contains(kMandatoryDisclaimer));
+      expect(draft, contains('Solar Grain Probe'));
+      expect(draft, contains('10.1000/grain-2025'));
+      expect(draft, contains('[Crossref verified]'));
+      expect(draft, contains('Section 3'));
+    },
+  );
 }
