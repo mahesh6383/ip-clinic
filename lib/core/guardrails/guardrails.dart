@@ -137,20 +137,37 @@ class Guardrails {
     }
 
     // 2. Model can never invent citations; keep only allowed retrieved/user records.
-    if (stageId == 'literature' && data['closest_papers'] is List) {
-      final allowedLower = allowedReferences.map((e) => e.trim().toLowerCase()).toSet();
-      final rawPapers = data['closest_papers'] as List;
-      final kept = rawPapers.where((item) {
-        final text = item.toString().toLowerCase();
-        return allowedLower.isNotEmpty &&
-            allowedLower.any((ref) => ref.length >= 6 && text.contains(ref));
-      }).toList();
-      if (kept.length != rawPapers.length) {
-        warnings.add(
-          'Removed ${rawPapers.length - kept.length} unverified citation(s) not backed by retrieved records.',
-        );
+    if (stageId == 'literature') {
+      if (data['closest_papers'] is List) {
+        final allowedLower = allowedReferences.map((e) => e.trim().toLowerCase()).toSet();
+        final rawPapers = data['closest_papers'] as List;
+        final kept = rawPapers.where((item) {
+          final text = item.toString().toLowerCase();
+          return allowedLower.isNotEmpty &&
+              allowedLower.any((ref) => ref.length >= 6 && text.contains(ref));
+        }).toList();
+        if (kept.length != rawPapers.length) {
+          warnings.add(
+            'Removed ${rawPapers.length - kept.length} unverified citation(s) not backed by retrieved records.',
+          );
+        }
+        data['closest_papers'] = kept;
       }
-      data['closest_papers'] = kept;
+      if (data['closest'] is List) {
+        final maxRef = allowedReferences.length;
+        final rawClosest = data['closest'] as List;
+        final keptClosest = rawClosest.where((entry) {
+          if (entry is! Map) return false;
+          final ref = int.tryParse((entry['ref'] ?? '').toString());
+          return ref != null && ref >= 1 && (maxRef == 0 || ref <= maxRef);
+        }).toList();
+        if (keptClosest.length != rawClosest.length) {
+          warnings.add(
+            'Removed ${rawClosest.length - keptClosest.length} out-of-range paper reference(s).',
+          );
+        }
+        data['closest'] = keptClosest;
+      }
     }
 
     // 3. Section 3 items default to "unclear" when missing or invalid.

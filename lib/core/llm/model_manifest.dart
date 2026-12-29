@@ -94,9 +94,28 @@ class ModelCatalog {
     licenceName: 'Gemma Terms (requires free HF read token)',
   );
 
+  static const ModelSpec qwen306bInt4Light = ModelSpec(
+    id: 'qwen3-0.6b-int4-light',
+    name: 'Qwen3 0.6B INT4 (Light)',
+    tier: ModelTier.light,
+    fileName: 'Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
+    approxSizeBytes: 343932928, // ~328 MiB
+    // TODO: Pin exact SHA-256 after first verified download.
+    sha256: '',
+    recommendedMinRamGb: 4,
+    recommendedStages: ['clarify', 'polish'],
+    limitationsNote:
+        'Smallest one-tap ungated download (~328 MiB, no account needed). Fast summaries, extraction & drafting; verify Section 3 risks carefully.',
+    downloadUrl:
+        'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
+    requiresHfToken: false,
+    licenseUrl: 'https://huggingface.co/litert-community/Qwen3-0.6B',
+    licenceName: 'Apache 2.0 (ungated)',
+  );
+
   static const ModelSpec qwen306bLight = ModelSpec(
     id: 'qwen3-0.6b-light',
-    name: 'Qwen3 0.6B (Light)',
+    name: 'Qwen3 0.6B (Light fallback)',
     tier: ModelTier.light,
     fileName: 'Qwen3-0.6B.litertlm',
     approxSizeBytes: 643825664, // ~614 MB
@@ -104,7 +123,7 @@ class ModelCatalog {
     recommendedMinRamGb: 4,
     recommendedStages: ['clarify', 'polish'],
     limitationsNote:
-        'One-tap ungated download (no account needed). Great for fast summaries, extraction & drafting; verify Section 3 risks carefully.',
+        'One-tap ungated fallback (no account needed). Use if the INT4 build shows issues on your device; verify Section 3 risks carefully.',
     downloadUrl:
         'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm',
     requiresHfToken: false,
@@ -131,6 +150,7 @@ class ModelCatalog {
   );
 
   static const List<ModelSpec> all = [
+    qwen306bInt4Light,
     qwen306bLight,
     gemma4E2b,
     gemma31bLight,
@@ -140,6 +160,6 @@ class ModelCatalog {
     if (deviceRamGb >= 8 && freeStorageMb >= 3500) {
       return gemma4E2b;
     }
-    return qwen306bLight;
+    return qwen306bInt4Light;
   }
 }

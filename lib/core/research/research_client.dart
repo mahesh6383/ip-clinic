@@ -10,6 +10,7 @@ class PaperRecord {
     required this.venue,
     required this.doi,
     required this.url,
+    this.abstractText = '',
     this.verifiedByCrossref = false,
   });
 
@@ -19,6 +20,7 @@ class PaperRecord {
   final String venue;
   final String doi;
   final String url;
+  final String abstractText;
   final bool verifiedByCrossref;
 
   String toCitationLine() {
@@ -35,6 +37,7 @@ class PaperRecord {
         'venue': venue,
         'doi': doi,
         'url': url,
+        'abstractText': abstractText,
         'verifiedByCrossref': verifiedByCrossref,
       };
 
@@ -45,6 +48,7 @@ class PaperRecord {
         venue: json['venue'] as String? ?? '',
         doi: json['doi'] as String? ?? '',
         url: json['url'] as String? ?? '',
+        abstractText: json['abstractText'] as String? ?? '',
         verifiedByCrossref: json['verifiedByCrossref'] as bool? ?? false,
       );
 
@@ -55,6 +59,7 @@ class PaperRecord {
         venue: venue,
         doi: doi,
         url: url,
+        abstractText: abstractText,
         verifiedByCrossref: verifiedByCrossref ?? this.verifiedByCrossref,
       );
 }
@@ -77,7 +82,7 @@ class ResearchClient {
     final uri = Uri.https('api.openalex.org', '/works', {
       'search': q,
       'per-page': '$limit',
-      'select': 'title,publication_year,doi,authorships,primary_location',
+      'select': 'title,publication_year,doi,authorships,primary_location,abstract_inverted_index',
     });
 
     final response = await egressGate.send(
@@ -112,6 +117,7 @@ class ResearchClient {
       final venue = (((raw['primary_location'] as Map?)?['source'] as Map?)?['display_name'] ?? '')
           .toString()
           .trim();
+      final abstractText = _reconstructAbstract(raw['abstract_inverted_index']);
       papers.add(
         PaperRecord(
           title: title,
@@ -120,6 +126,7 @@ class ResearchClient {
           venue: venue,
           doi: doi,
           url: rawDoi.isNotEmpty ? rawDoi : '',
+          abstractText: abstractText,
         ),
       );
     }
@@ -147,5 +154,23 @@ class ResearchClient {
       ),
     );
     return response.statusCode == 200;
+  }
+
+  /// Reconstructs OpenAlex's `abstract_inverted_index` into compact plain text.
+  static String _reconstructAbstract(dynamic rawIndex, {int maxChars = 480}) {
+    if (rawIndex is! Map) return '';
+    final positions = <int, String>{};
+    rawIndex.forEach((word, idxs) {
+      if (idxs is List) {
+        for (final pos in idxs) {
+          if (pos is int) positions[pos] = word.toString();
+        }
+      }
+    });
+    if (positions.isEmpty) return '';
+    final sortedKeys = positions.keys.toList()..sort();
+    final text = sortedKeys.map((k) => positions[k]!).join(' ').trim();
+    if (text.length <= maxChars) return text;
+    return '${text.substring(0, maxChars).trim()}...';
   }
 }

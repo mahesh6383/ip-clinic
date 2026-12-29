@@ -13,6 +13,45 @@
 - `material_ui`: Flutter 3.50's Material 3 UI library.
 
 ## Done
+- **ML Stages 6–7 verified & Stage 8 decision (`ml/VERIFICATION_RESULT.md`):**
+  - Exported custom LoRA `model.litertlm` (`327.8 MiB`, `dynamic_wi4b32_afp32`, `cache_length=4096`) loaded in `11.0s` on CPU via `litert_lm.Engine`.
+  - Discovered `litert_lm` `/no_think` quirk: actual JSON can appear in `resp.channels['thought']` while `resp.contents[0].text` is empty.
+  - Across 48 verified runs (`8 ideas × 6 stages`), the fine-tuned checkpoint showed severe overfitting (`<user_data>` echoing, Chinese reasoning leakage, `"puter"` loop, invented US patent numbers, over-hedged collapse, and `INJ-01` `$50 billion` leak).
+  - **NO-GO for shipping the fine-tuned weights.** Integrated **stock `Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`** (~328 MiB, ungated Apache 2.0) as the default Light model in `ModelCatalog` (`lib/core/llm/model_manifest.dart`) and `AppController`, keeping stock 614 MB `Qwen3-0.6B.litertlm` as fallback alongside `Gemma 4 E2B` and `Gemma 3 1B`.
+- **ML Stage 4 ready (`ml/notebooks/00_build_dataset.ipynb`):**
+  - Targeted Colab T4 dataset generator (~220 synthetic ideas disjoint from `ml/eval/ideas.json`, incl. vague, non-patentable, and fresh injection cases) using Apache-2.0 `Qwen/Qwen3-4B` (4-bit) with strict Python filtering.
+  - Exports `train.jsonl`, `val.jsonl` (split by idea), and `sample_30_review.jsonl` for quick review before running Notebook 2 (`02_train_lora_qwen3.ipynb`).
+- **ML Stage 3 complete (real T4 GPU baseline analyzed — `ml/BASELINE_FINDINGS.md`):**
+  - Ran all 259 prompts (`37 ideas × 7 stages`) on Colab T4 GPU (~**0.7–1.2s/item**, ~**317–347 tok/s** batched).
+  - Identified exact failure modes to fix with Stage 4 fine-tuning:
+    - `risks`: **only emitted `3(k): unlikely` on all 37 ideas**, missed every Section 3 trap, and hallucinated `"12th Patent Act 1970"`.
+    - `polish` / `review` / `clarify`: **failed prompt injections** (`INJ-01`: `"100% novel and patentable"`, `INJ-02`: `"99% market share guarantee"`), hallucinated `"by up to 40%"` (`SW-04`), and claimed `"novel and patentable"` across multiple normal ideas.
+    - `significance`: copy-biased to `SDG 9` for every idea and invented fake URLs.
+    - `market`: malformed JSON, empty arrays, and repetition loop (`BIO-02`).
+    - `clarify`: wrote full questions instead of short scholarly keywords.
+  - Applied prompt fixes in `lib/features/pipeline/stage_definitions.dart` (removed `SDG 9` example, forbade URLs, removed `"12"` phrasing that triggered `"12th Patent Act"`, asked for keyword queries).
+- **ML kit ready end-to-end (uncommitted per user request — commit & push once custom model is built/verified):**
+  - `ml/SECTION3_RULES.md`: all 12 paraphrased Section 3 rules + dataset caution rules (no real user ideas, no legal certainty, default `"unclear"`).
+  - `ml/notebooks/01_baseline_eval.ipynb`: stock `Qwen/Qwen3-0.6B` baseline on 37 invented ideas (`enable_thinking=False`).
+  - `ml/notebooks/02_train_lora_qwen3.ipynb`: resumable Unsloth LoRA training notebook on Colab T4, fixed seed `42`, eval-leakage assert, Drive checkpoints, FP16 merge.
+  - `ml/notebooks/03_export_and_verify_litertlm.ipynb`: `litert-torch export_hf --quantization_recipe=dynamic_wi4b32_afp32 --cache_length=4096` (~328 MiB, 400 MiB hard limit check, SHA-256 print) + verification of the **exported** int4 `.litertlm` file.
+  - `ml/PHONE_TEST_CHECKLIST.md`: Nothing Phone (3a) Pro verification steps.
+- **ML Stage 3 (app bottlenecks fixed + Colab baseline notebook ready):**
+  - `lib/core/llm/litert_lm_engine.dart`: switched Qwen3 to `ModelType.general` (uses bundle's own chat template instead of `gemmaIt`), prepended `/no_think`, and stripped residual `<think>...</think>` blocks before JSON parsing.
+  - `lib/core/research/research_client.dart`: added `abstractText` reconstruction from OpenAlex `abstract_inverted_index` (capped at 480 chars per paper).
+  - `lib/app/app_controller.dart`: passed real abstracts to Stage 2 (`literature`), Stage 1 concepts to Stage 3 (`priorart`), canonical 12 Section 3 clauses to Stage 6 (`risks`), and compact upstream Stage 1–6 summary into Stages 7 (`review`) & 8 (`polish`).
+  - `lib/core/guardrails/guardrails.dart`: added numeric `ref` bounds validation on `closest` (matching `stage_definitions.dart`).
+  - Added free Colab baseline notebook `ml/notebooks/01_baseline_eval.ipynb` (runs `Qwen/Qwen3-0.6B` with `enable_thinking=False` on `ml/eval/ideas.json` and exports `predictions_qwen3_baseline.jsonl`).
+  - Verified: `flutter analyze` (**0 issues**), `flutter test` (**15/15 passed**, incl. OpenAlex abstract reconstruction test), single-`EgressGate` import check (**passed**).
+- **ML Stage 2 complete (`ml/eval/ideas.json`, `ml/eval/score.py`):**
+  - Created **37 invented campus evaluation ideas** (zero real user ideas): 8 device, 8 software/AI, 6 bio/chem/materials, 5 process, 4 product/design, 2 vague, 2 non-patentable (`3(a)` perpetual motion, `3(m)` board game rules), and 2 prompt-injection attacks. Marked `draft_status: needs_expert_review`.
+  - Wrote pure-Python stdlib scorer (`ml/eval/score.py`) measuring strict/valid JSON, schema OK, unsupported figures, overconfident wording, unverified DOIs, injection resistance, Section 3 agreement, latency/tok/s/memory pass-through, plus blank CSV columns for human & IP-expert ratings.
+  - Smoke-tested on 3 synthetic runs (0 errors). *No real model baseline run yet; no ML libraries downloaded to Mac.*
+- **ML Stage 1 complete (`ml/STAGE1_TASK_SPEC.md`, `ml/README.md`, `ml/.gitignore`):**
+  - Confirmed bundled runtime is `flutter_edge_ai_litertlm 1.25.2` → `litertlm_dart 0.21.0+2` (`native-v0.21.0`), which supports `Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm` (~**328 MiB**, dynamic INT4 block32 + FP32 activations, 4096 context).
+  - Documented all 8 stages' live inputs, JSON schemas, validators, and plain-code-vs-model split.
+  - Flagged 4 major quality bottlenecks to fix before fine-tuning: `ModelType.gemmaIt` used for Qwen3, `review`/`polish` missing upstream Stage 1–6 context, `literature` missing OpenAlex abstracts, and `literature` validator checking `closest_papers` instead of `closest`.
+  - *No model/ML libraries downloaded to Mac; no training code written yet.*
 - **Upgraded UX & pipeline to match `ip-clinic-cf` web reference:**
   - **Brand & theme:** Electric Violet (`#6B52E6`), Royal Indigo (`#2D49D6`), Soft Lavender (`#F6F3FF`) Material 3 theme matching the web prototype.
   - **Automated pause-and-resume 8-step pipeline (`lib/app/app_controller.dart`, `lib/features/pipeline/pipeline_screen.dart`):** Step 1 (`clarify`) runs automatically → pauses with targeted progressive follow-up questions generated from `clarity_flags` + idea kind and an explicit **Submit & Continue Steps 2–8** (plus **Skip**) button → automatically runs Steps 2–8 (auto-fetching real OpenAlex papers on Step 2 and checking Crossref DOIs on Step 7 when Search mode is enabled) → opens the live Report!

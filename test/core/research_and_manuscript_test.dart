@@ -30,6 +30,13 @@ class _FakeResearchTransport implements EgressTransport {
               'primary_location': {
                 'source': {'display_name': 'AgriSensors Journal'}
               },
+              'abstract_inverted_index': {
+                'Solar': [0],
+                'moisture': [1],
+                'sensing': [2],
+                'for': [3],
+                'grain.': [4],
+              },
             }
           ]
         }),
@@ -64,6 +71,7 @@ void main() {
     expect(papers.length, 1);
     expect(papers.first.doi, '10.1000/grain-2025');
     expect(papers.first.authors, ['A. Rao']);
+    expect(papers.first.abstractText, 'Solar moisture sensing for grain.');
 
     final ok = await client.verifyDoiWithCrossref(
       doi: papers.first.doi,

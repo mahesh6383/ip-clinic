@@ -100,7 +100,7 @@ class AppController extends ChangeNotifier {
   LlmEngine _llmEngine;
 
   LlmEngine get llmEngine => _llmEngine;
-  ModelSpec selectedModelSpec = ModelCatalog.qwen306bLight;
+  ModelSpec selectedModelSpec = ModelCatalog.qwen306bInt4Light;
   LlmBackend selectedBackend = LlmBackend.auto;
   String modelLoadStatus = 'Preview mode active — download a local model for real on-device AI.';
   bool isModelLoading = false;
@@ -585,13 +585,52 @@ class AppController extends ChangeNotifier {
 
     try {
       final userData = StringBuffer(idea.toPromptText());
+
+      // Stage 2: pass retrieved paper abstracts (truncated safely) as numbered <sources>.
       if (def.id == 'literature' && retrievedPapers.isNotEmpty) {
         userData.writeln('\n<sources>');
         for (var i = 0; i < retrievedPapers.length; i++) {
-          userData.writeln('[${i + 1}] ${retrievedPapers[i].toCitationLine()}');
+          final p = retrievedPapers[i];
+          final abs = p.abstractText.isNotEmpty ? ' Abstract: ${p.abstractText}' : '';
+          userData.writeln('[${i + 1}] ${p.toCitationLine()}.$abs');
         }
         userData.writeln('</sources>');
       }
+
+      // Stage 3: pass Stage 1 concepts to ground patent search strings.
+      if (def.id == 'priorart' && stageResults['clarify']?.data['concepts'] != null) {
+        userData.writeln(
+          '\n<concepts>${jsonEncode(stageResults['clarify']!.data['concepts'])}</concepts>',
+        );
+      }
+
+      // Stage 6: pass canonical Section 3 checklist clauses so small models cover all 12.
+      if (def.id == 'risks') {
+        final clauses = kSection3Clauses
+            .map((c) => {'id': c.clause, 'label': c.label})
+            .toList();
+        userData.writeln('\n<section3_checklist>${jsonEncode(clauses)}</section3_checklist>');
+      }
+
+      // Stages 7 & 8: pass a compact summary of upstream stages so review & polish actually work.
+      if (def.id == 'review' || def.id == 'polish') {
+        final upstream = <String, dynamic>{};
+        for (final sid in const ['clarify', 'literature', 'priorart', 'market', 'significance', 'risks', 'review']) {
+          if (sid == def.id) continue;
+          final d = stageResults[sid]?.data;
+          if (d != null && d.isNotEmpty) {
+            upstream[sid] = Map<String, dynamic>.from(d)..remove('disclaimer');
+          }
+        }
+        if (upstream.isNotEmpty) {
+          var encoded = jsonEncode(upstream);
+          if (encoded.length > 3500) {
+            encoded = '${encoded.substring(0, 3500)}...';
+          }
+          userData.writeln('\n<pipeline_results>$encoded</pipeline_results>');
+        }
+      }
+
       final inputText = userData.toString();
 
       final result = await Guardrails.runValidatedStage(
@@ -603,7 +642,9 @@ class AppController extends ChangeNotifier {
         ),
         requiredKeys: def.requiredKeys,
         userInputText: inputText,
-        allowedReferences: _allowedReferences,
+        allowedReferences: def.id == 'literature' && retrievedPapers.isNotEmpty
+            ? retrievedPapers.map((p) => p.doi.isNotEmpty ? p.doi : p.title).toList()
+            : _allowedReferences,
       );
 
       final warnings = List<String>.from(result.warnings);

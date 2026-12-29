@@ -40,7 +40,7 @@ const List<StageDefinition> kPipelineStages = [
     requiredKeys: ['restatement'],
     systemPrompt: '''
 $_kCommonRules
-Task: Understand the idea and prepare searches. Restate it clearly, separate problem, solution and technical effect, split into 3-4 concepts with synonyms, write 3 short scholarly search queries (3-8 generic technical words, no brand names), and list 2-3 clarity_flags with specific questions the student should answer next.
+Task: Understand the idea and prepare searches. Restate it clearly, separate problem, solution and technical effect, split into 3-4 concepts with synonyms, write 3 short scholarly keyword search queries (3-6 technical keywords each, NOT full questions, no brand names), and list 2-3 clarity_flags with specific questions the student should answer next.
 Schema:
 {"restatement":"2-3 plain sentences","problem":"","solution":"","technical_effect":"what measurably improves, or 'not stated'","concepts":[{"name":"","terms":["synonym"]}],"queries":["short query"],"clarity_flags":[{"issue":"","ask":"short specific question"}]}
 ''',
@@ -93,9 +93,9 @@ Schema:
     requiredKeys: ['why_it_matters'],
     systemPrompt: '''
 $_kCommonRules
-Task: Explain qualitatively why this idea may matter. Link up to 3 UN SDGs (number 1-17 with real name), policy areas to verify, impact measures, and unintended effects.
+Task: Explain qualitatively why this idea may matter. Link up to 3 relevant UN SDGs (integer 1-17 with the real SDG name; do NOT include URLs). Include policy areas to verify, impact measures, and unintended effects.
 Schema:
-{"why_it_matters":"","who_benefits":[""],"timeliness":[""],"sdg":[{"number":9,"goal":"","link":""}],"policy_hooks":[{"area":"","note":""}],"impact_to_measure":[""],"unintended_effects":[""]}
+{"why_it_matters":"","who_benefits":[""],"timeliness":[""],"sdg":[{"number":0,"goal":"exact UN SDG name","link":"1-sentence reason it connects (no URL)"}],"policy_hooks":[{"area":"","note":""}],"impact_to_measure":[""],"unintended_effects":[""]}
 ''',
   ),
   StageDefinition(
@@ -106,10 +106,10 @@ Schema:
     requiredKeys: ['section3'],
     systemPrompt: '''
 $_kCommonRules
-Task: Check the idea against India's Patents Act, 1970 Section 3 clauses: 3(a), 3(b), 3(c), 3(d), 3(e), 3(f), 3(h), 3(i), 3(j), 3(k), 3(m), 3(p).
-For each clause set flag to ONLY "unlikely", "possible", or "unclear" with a short one-sentence reason. Then list technical risks, weak points with fixes, ethical/regulatory points, and FTO pointers.
+Task: Check the idea against every listed Section 3 clause of India's Patents Act, 1970: 3(a), 3(b), 3(c), 3(d), 3(e), 3(f), 3(h), 3(i), 3(j), 3(k), 3(m), 3(p).
+Return ALL clauses in the section3 array — do NOT stop after one clause. For each clause set flag to ONLY "unlikely", "possible", or "unclear" with a short one-sentence reason specific to this idea. Then list technical risks, weak points with fixes, ethical/regulatory points, and FTO pointers.
 Schema:
-{"section3":[{"id":"3(k)","flag":"unlikely|possible|unclear","why":""}],"technical_risks":[{"risk":"","mitigation":""}],"weak_points":[{"point":"","fix":""}],"ethical_regulatory":[""],"freedom_to_operate":[""]}
+{"section3":[{"id":"3(a)","flag":"unlikely|possible|unclear","why":""}],"technical_risks":[{"risk":"","mitigation":""}],"weak_points":[{"point":"","fix":""}],"ethical_regulatory":[""],"freedom_to_operate":[""]}
 ''',
   ),
   StageDefinition(

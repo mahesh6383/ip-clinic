@@ -1,0 +1,14 @@
+# Never commit model weights, checkpoints, or large generated datasets.
+*.litertlm
+*.tflite
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.pth
+*.part
+checkpoints/
+datasets/raw/
+exports/
+.venv/
+__pycache__/
