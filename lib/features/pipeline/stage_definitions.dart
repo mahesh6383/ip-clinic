@@ -6,6 +6,7 @@ class StageDefinition {
     required this.shortDesc,
     required this.requiredKeys,
     required this.systemPrompt,
+    required this.maxOutputTokens,
     this.requiresNetworkInFullMode = false,
   });
 
@@ -15,6 +16,9 @@ class StageDefinition {
   final String shortDesc;
   final List<String> requiredKeys;
   final String systemPrompt;
+
+  /// Stage-specific ceiling keeps short structured replies from running long.
+  final int maxOutputTokens;
   final bool requiresNetworkInFullMode;
 }
 
@@ -38,7 +42,9 @@ const List<StageDefinition> kPipelineStages = [
     title: 'Understanding your idea',
     shortDesc: 'Restates it and prepares the searches',
     requiredKeys: ['restatement'],
-    systemPrompt: '''
+    maxOutputTokens: 384,
+    systemPrompt:
+        '''
 $_kCommonRules
 Task: Understand the idea and prepare searches. Restate it clearly, separate problem, solution and technical effect, split into 3-4 concepts with synonyms, write 3 short scholarly keyword search queries (3-6 technical keywords each, NOT full questions, no brand names), and list 2-3 clarity_flags with specific questions the student should answer next.
 Schema:
@@ -52,7 +58,9 @@ Schema:
     shortDesc: 'Finds real papers and maps the landscape',
     requiresNetworkInFullMode: true,
     requiredKeys: ['themes'],
-    systemPrompt: '''
+    maxOutputTokens: 448,
+    systemPrompt:
+        '''
 $_kCommonRules
 Task: Using ONLY the numbered papers in <sources> (if provided), summarize research themes, gaps to verify, and up to 3 closest papers. Refer to papers ONLY by numeric id in refs. If no sources are provided, keep themes brief and note offline coverage.
 Schema:
@@ -65,7 +73,9 @@ Schema:
     title: 'Planning a patent search',
     shortDesc: 'Search strings, classes and where to look',
     requiredKeys: ['search_strings'],
-    systemPrompt: '''
+    maxOutputTokens: 320,
+    systemPrompt:
+        '''
 $_kCommonRules
 Task: Prepare a patent prior-art search plan. Do NOT generate URLs. Suggest likely IPC/CPC classification hints (mark as to-verify), 3 boolean search strings using quotes, OR and AND, what to look for, and claim words patent writers may use.
 Schema:
@@ -78,7 +88,9 @@ Schema:
     title: 'Thinking about the market',
     shortDesc: 'Users, alternatives and what to validate',
     requiredKeys: ['segments'],
-    systemPrompt: '''
+    maxOutputTokens: 384,
+    systemPrompt:
+        '''
 $_kCommonRules
 Task: Build a qualitative market framework WITHOUT any figures, prices, percentages or market sizes.
 Schema:
@@ -91,7 +103,9 @@ Schema:
     title: 'Weighing significance & impact',
     shortDesc: 'Why it matters and how to show it',
     requiredKeys: ['why_it_matters'],
-    systemPrompt: '''
+    maxOutputTokens: 384,
+    systemPrompt:
+        '''
 $_kCommonRules
 Task: Explain qualitatively why this idea may matter. Link up to 3 relevant UN SDGs (integer 1-17 with the real SDG name; do NOT include URLs). Include policy areas to verify, impact measures, and unintended effects.
 Schema:
@@ -104,7 +118,9 @@ Schema:
     title: 'Checking risks & Section 3',
     shortDesc: 'Patents Act checklist and weak points',
     requiredKeys: ['section3'],
-    systemPrompt: '''
+    maxOutputTokens: 448,
+    systemPrompt:
+        '''
 $_kCommonRules
 Task: Identify the 2-4 most relevant Section 3 clauses of India's Patents Act, 1970 for this idea (from: 3(a), 3(b), 3(c), 3(d), 3(e), 3(f), 3(h), 3(i), 3(j), 3(k), 3(m), 3(p)). App code will attach all remaining clauses as "unclear" automatically, so keep your JSON short and complete.
 Set each flag ONLY to "unlikely", "possible", or "unclear" with a short one-sentence reason specific to this idea. Then list 2 technical risks and 2 weak points with fixes.
@@ -119,7 +135,9 @@ Schema:
     shortDesc: 'Checks references & flags overconfidence',
     requiresNetworkInFullMode: true,
     requiredKeys: ['overall_confidence'],
-    systemPrompt: '''
+    maxOutputTokens: 320,
+    systemPrompt:
+        '''
 $_kCommonRules
 Task: Act as a sceptical reviewer. Using the <audit> summary and upstream results in <user_data>, flag up to 3 concrete issues, state missing info, and assign overall_confidence ("low", "medium", or "high") with one short reason. Keep JSON compact.
 Schema:
@@ -132,7 +150,9 @@ Schema:
     title: 'Polishing your intake sheet',
     shortDesc: 'Clear wording ready for an IP expert',
     requiredKeys: ['problem_statement', 'solution_summary'],
-    systemPrompt: '''
+    maxOutputTokens: 320,
+    systemPrompt:
+        '''
 $_kCommonRules
 Task: Rewrite the student's idea as clear, specific, high-level text for an IP intake sheet. Never claim novelty: say what may be new as something to verify. Never add confidential details.
 Schema:

@@ -67,14 +67,28 @@ class _ReportScreenState extends State<ReportScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    ctrl.idea.workingTitle.isEmpty
-                        ? 'Live Report'
-                        : ctrl.idea.workingTitle,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'REPORT WORKSPACE',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          letterSpacing: 1.1,
+                          fontWeight: FontWeight.w800,
+                          color: cs.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        ctrl.idea.workingTitle.isEmpty
+                            ? 'Your IP brief'
+                            : ctrl.idea.workingTitle,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
                 FilledButton.icon(
@@ -92,10 +106,21 @@ class _ReportScreenState extends State<ReportScreen> {
             ),
           ),
           const TabBar(
+            dividerColor: Colors.transparent,
+            indicatorSize: TabBarIndicatorSize.label,
             tabs: [
-              Tab(text: 'Brief'),
-              Tab(text: 'Intake Sheet'),
-              Tab(text: 'Manuscript'),
+              Tab(
+                icon: Icon(Icons.dashboard_outlined, size: 18),
+                text: 'Brief',
+              ),
+              Tab(
+                icon: Icon(Icons.assignment_outlined, size: 18),
+                text: 'Intake',
+              ),
+              Tab(
+                icon: Icon(Icons.edit_note_outlined, size: 18),
+                text: 'Draft',
+              ),
             ],
           ),
           Expanded(

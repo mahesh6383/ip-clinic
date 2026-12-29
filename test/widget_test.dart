@@ -6,8 +6,9 @@ import 'package:ip_clinic/core/storage/app_store.dart';
 import 'package:ip_clinic/main.dart';
 
 void main() {
-  testWidgets('onboarding, automated pipeline pause/resume, and tabs work',
-      (tester) async {
+  testWidgets('onboarding, automated pipeline pause/resume, and tabs work', (
+    tester,
+  ) async {
     final store = AppStore.inMemory();
     final gate = EgressGate(initialMode: PrivacyMode.localOnly);
     final controller = AppController(store: store, egressGate: gate);
@@ -36,7 +37,7 @@ void main() {
     await tester.tap(find.text('Start analysis'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Submit & Continue Steps 2–8'), findsOneWidget);
+    expect(find.text('Continue analysis'), findsOneWidget);
     expect(find.byIcon(Icons.shield_outlined), findsWidgets);
   });
 }

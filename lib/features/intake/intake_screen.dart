@@ -82,11 +82,11 @@ class _IntakeScreenState extends State<IntakeScreen> {
       children: [
         // Hero workspace banner
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
             gradient: LinearGradient(
-              colors: [cs.primary, cs.tertiary],
+              colors: const [Color(0xFF26214D), Color(0xFF5749A8)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -96,13 +96,17 @@ class _IntakeScreenState extends State<IntakeScreen> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.verified_user_outlined, color: Colors.white, size: 22),
+                  const Icon(
+                    Icons.shield_outlined,
+                    color: Color(0xFFBFB5FF),
+                    size: 22,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       ctrl.isRealModelLoaded
-                          ? 'Sandboxed on-device AI ready'
-                          : 'Private IP Disclosure Studio',
+                          ? 'Your private idea workspace'
+                          : 'A guided path from idea to IP review',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
@@ -114,8 +118,23 @@ class _IntakeScreenState extends State<IntakeScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Start with just the basics. Follow-up questions appear dynamically as the pipeline analyzes your idea — keeping everything inside your device sandbox.',
-                style: TextStyle(color: Colors.white, fontSize: 13.5, height: 1.35),
+                'Shape your idea, explore evidence, check risks, and prepare a clear brief for an IP expert.',
+                style: TextStyle(
+                  color: Color(0xFFE9E7F5),
+                  fontSize: 13.5,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Wrap(
+                spacing: 7,
+                runSpacing: 7,
+                children: [
+                  _JourneyPill(label: 'Describe', active: true),
+                  _JourneyPill(label: 'Analyse'),
+                  _JourneyPill(label: 'Prepare'),
+                  _JourneyPill(label: 'Review'),
+                ],
               ),
             ],
           ),
@@ -127,10 +146,9 @@ class _IntakeScreenState extends State<IntakeScreen> {
           children: [
             Expanded(
               child: Text(
-                '1. Core Idea',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                'Start with your idea',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             TextButton.icon(
@@ -211,7 +229,10 @@ class _IntakeScreenState extends State<IntakeScreen> {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    const Text('Already public?', style: TextStyle(fontWeight: FontWeight.w600)),
+                    const Text(
+                      'Already public?',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     const Spacer(),
                     SegmentedButton<String>(
                       segments: const [
@@ -248,7 +269,9 @@ class _IntakeScreenState extends State<IntakeScreen> {
         FilledButton.icon(
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
           onPressed: () async {
             await _saveCurrent();
@@ -256,18 +279,43 @@ class _IntakeScreenState extends State<IntakeScreen> {
           },
           icon: const Icon(Icons.arrow_forward),
           label: const Text(
-            'Continue to Guided Pipeline',
+            'Continue to analysis',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
         ),
         const SizedBox(height: 8),
         Center(
           child: Text(
-            'No extra forms now — deeper questions adapt as you run each stage.',
+            'You can add more detail later. Your answers stay on this device in Local only mode.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
       ],
     );
   }
+}
+
+class _JourneyPill extends StatelessWidget {
+  const _JourneyPill({required this.label, this.active = false});
+
+  final String label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: active ? Colors.white : Colors.white.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(99),
+      border: Border.all(color: Colors.white.withValues(alpha: .24)),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        color: active ? const Color(0xFF342B71) : Colors.white,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }

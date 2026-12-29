@@ -206,14 +206,16 @@ class _PipelineScreenState extends State<PipelineScreen> {
                     Expanded(
                       child: Text(
                         ctrl.idea.workingTitle.isEmpty
-                            ? 'Automated 8-Step Analysis'
+                            ? 'Your idea analysis'
                             : ctrl.idea.workingTitle,
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ),
                     Chip(
-                      label: Text('$doneCount / ${kPipelineStages.length}'),
+                      label: Text(
+                        '$doneCount of ${kPipelineStages.length} steps',
+                      ),
                       visualDensity: VisualDensity.compact,
                     ),
                   ],
@@ -262,9 +264,7 @@ class _PipelineScreenState extends State<PipelineScreen> {
                       OutlinedButton.icon(
                         onPressed: widget.onOpenReport,
                         icon: const Icon(Icons.description_outlined),
-                        label: Text(
-                          allDone ? 'Open live report' : 'View progress',
-                        ),
+                        label: Text(allDone ? 'Open report' : 'View progress'),
                       ),
                     OutlinedButton.icon(
                       onPressed: ctrl.isSearchingPapers
@@ -301,7 +301,7 @@ class _PipelineScreenState extends State<PipelineScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Quick follow-ups before Steps 2–8',
+                          'A few details to strengthen the analysis',
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
@@ -310,7 +310,7 @@ class _PipelineScreenState extends State<PipelineScreen> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Generated from Step 1 of your idea. Answer what you know (optional), then tap Submit to run the rest automatically.',
+                    'These questions come from your idea summary. Answer what you can; you can skip anything and keep editing later.',
                     style: TextStyle(fontSize: 13),
                   ),
                   const SizedBox(height: 12),
@@ -361,7 +361,7 @@ class _PipelineScreenState extends State<PipelineScreen> {
                           );
                         },
                         icon: const Icon(Icons.send),
-                        label: const Text('Submit & Continue Steps 2–8'),
+                        label: const Text('Continue analysis'),
                       ),
                     ],
                   ),
@@ -544,6 +544,7 @@ class _PipelineStepRow extends StatelessWidget {
     };
 
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
       leading: isActive || st == StageStatus.running
           ? const SizedBox(
               width: 28,

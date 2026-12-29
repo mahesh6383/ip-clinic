@@ -77,9 +77,12 @@ void main() {
   });
 
   test('runValidatedStage retries once on invalid JSON', () async {
+    final caps = <int>[];
     final engine = FakeLlmEngine(
-      rawOverride: (_, callCount) =>
-          callCount == 1 ? 'not json at all' : '{"restatement":"ok"}',
+      rawOverride: (request, callCount) {
+        caps.add(request.maxOutputTokens);
+        return callCount == 1 ? 'not json at all' : '{"restatement":"ok"}';
+      },
     );
     await engine.loadModel(
       spec: ModelCatalog.qwen306bFull,
@@ -91,12 +94,14 @@ void main() {
         stageId: 'clarify',
         systemPrompt: 'sys',
         userDataPrompt: 'data',
+        maxOutputTokens: 128,
       ),
       requiredKeys: const ['restatement'],
       userInputText: 'data',
     );
     expect(result.retried, isTrue);
     expect(result.data['restatement'], 'ok');
+    expect(caps, [128, 128]);
   });
 
   test('chunkDocument splits long input cleanly', () {

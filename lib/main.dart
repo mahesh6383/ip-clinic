@@ -41,11 +41,35 @@ class IpClinicApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
-              seedColor: kBrandViolet,
-              primary: kBrandViolet,
-              secondary: kBrandIndigo,
+              seedColor: const Color(0xFF5848B9),
+              primary: const Color(0xFF5848B9),
+              secondary: const Color(0xFF287A72),
+              tertiary: const Color(0xFFD79A4E),
             ),
-            scaffoldBackgroundColor: const Color(0xFFF6F3FF),
+            scaffoldBackgroundColor: const Color(0xFFF5F5F9),
+            inputDecorationTheme: InputDecorationTheme(
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 14,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFDADAE5)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFDADAE5)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: Color(0xFF5848B9),
+                  width: 1.5,
+                ),
+              ),
+            ),
             useMaterial3: true,
           ),
           darkTheme: ThemeData(
@@ -89,9 +113,15 @@ class _OnboardingScreen extends StatelessWidget {
                       height: 48,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(colors: [kBrandViolet, kBrandIndigo]),
+                        gradient: LinearGradient(
+                          colors: [kBrandViolet, kBrandIndigo],
+                        ),
                       ),
-                      child: const Icon(Icons.shield_outlined, color: Colors.white, size: 26),
+                      child: const Icon(
+                        Icons.shield_outlined,
+                        color: Colors.white,
+                        size: 26,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -100,9 +130,8 @@ class _OnboardingScreen extends StatelessWidget {
                         children: [
                           Text(
                             'IP Clinic',
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                           const Text('Private On-Device IP Disclosure Studio'),
                         ],
@@ -120,8 +149,13 @@ class _OnboardingScreen extends StatelessWidget {
                   child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Your idea stays safely on this phone',
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      Text(
+                        'Your idea stays safely on this phone',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
                       SizedBox(height: 6),
                       Text(
                         '• Local only (default): zero idea text leaves your device.\n'
@@ -135,9 +169,8 @@ class _OnboardingScreen extends StatelessWidget {
                 const SizedBox(height: 18),
                 Text(
                   'Choose your local AI model',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 ModelSetupPanel(controller: controller),
@@ -203,6 +236,8 @@ class _HomeShellState extends State<_HomeShell> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        surfaceTintColor: Colors.transparent,
         title: const Row(
           children: [
             Icon(Icons.shield_outlined, color: kBrandViolet, size: 22),
@@ -228,14 +263,33 @@ class _HomeShellState extends State<_HomeShell> {
         ),
       ),
       bottomNavigationBar: NavigationBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: const Color(0xFFEAE7FA),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.lightbulb_outline), label: 'Idea'),
-          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: 'Pipeline'),
-          NavigationDestination(icon: Icon(Icons.description_outlined), label: 'Report'),
-          NavigationDestination(icon: Icon(Icons.school_outlined), label: 'Academy'),
-          NavigationDestination(icon: Icon(Icons.shield_outlined), label: 'Privacy'),
+          NavigationDestination(
+            icon: Icon(Icons.lightbulb_outline),
+            label: 'Idea',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.auto_awesome_outlined),
+            label: 'Pipeline',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.description_outlined),
+            label: 'Report',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.school_outlined),
+            label: 'Academy',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.shield_outlined),
+            label: 'Privacy',
+          ),
         ],
       ),
     );

@@ -15,7 +15,7 @@ const List<({String clause, String label})> kSection3Clauses = [
   (clause: '3(c)', label: 'Mere discovery or abstract theory'),
   (
     clause: '3(d)',
-    label: 'New form or use of known substance without enhanced efficacy'
+    label: 'New form or use of known substance without enhanced efficacy',
   ),
   (clause: '3(e)', label: 'Mere admixture'),
   (clause: '3(f)', label: 'Mere rearrangement of known devices'),
@@ -53,9 +53,7 @@ class Guardrails {
     r'(?:USD|INR|EUR|GBP|Rs\.?|₹|\$|€|£)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|b|bn|mn|cr|crore|lakh|million|billion|trillion))?',
     caseSensitive: false,
   );
-  static final RegExp _percentPattern = RegExp(
-    r'\b\d+(?:\.\d+)?\s?%',
-  );
+  static final RegExp _percentPattern = RegExp(r'\b\d+(?:\.\d+)?\s?%');
   static final RegExp _marketSizePattern = RegExp(
     r'\b\d+(?:\.\d+)?\s?(?:million|billion|trillion|crore|lakh)\s+(?:users|customers|market|tam|sam|som|dollars|rupees)\b',
     caseSensitive: false,
@@ -68,7 +66,9 @@ class Guardrails {
     if (trimmed.isEmpty) return null;
 
     final fenceMatch = _jsonFencePattern.firstMatch(trimmed);
-    final candidate = fenceMatch != null ? fenceMatch.group(1)!.trim() : trimmed;
+    final candidate = fenceMatch != null
+        ? fenceMatch.group(1)!.trim()
+        : trimmed;
 
     final parsed = _tryDecodeObject(candidate);
     if (parsed != null) return parsed;
@@ -76,7 +76,9 @@ class Guardrails {
     final firstBrace = candidate.indexOf('{');
     final lastBrace = candidate.lastIndexOf('}');
     if (firstBrace != -1 && lastBrace > firstBrace) {
-      final sliced = _tryDecodeObject(candidate.substring(firstBrace, lastBrace + 1));
+      final sliced = _tryDecodeObject(
+        candidate.substring(firstBrace, lastBrace + 1),
+      );
       if (sliced != null) return sliced;
     }
 
@@ -112,7 +114,9 @@ class Guardrails {
         stack.add('}');
       } else if (ch == '[') {
         stack.add(']');
-      } else if ((ch == '}' || ch == ']') && stack.isNotEmpty && stack.last == ch) {
+      } else if ((ch == '}' || ch == ']') &&
+          stack.isNotEmpty &&
+          stack.last == ch) {
         stack.removeLast();
       }
     }
@@ -182,7 +186,9 @@ class Guardrails {
     // 2. Model can never invent citations; keep only allowed retrieved/user records.
     if (stageId == 'literature') {
       if (data['closest_papers'] is List) {
-        final allowedLower = allowedReferences.map((e) => e.trim().toLowerCase()).toSet();
+        final allowedLower = allowedReferences
+            .map((e) => e.trim().toLowerCase())
+            .toSet();
         final rawPapers = data['closest_papers'] as List;
         final kept = rawPapers.where((item) {
           final text = item.toString().toLowerCase();
@@ -220,9 +226,15 @@ class Guardrails {
       if (rawList is List) {
         for (final entry in rawList) {
           if (entry is Map) {
-            final clause = (entry['id'] ?? entry['clause'] ?? '').toString().trim();
-            final statusRaw = (entry['flag'] ?? entry['status'] ?? '').toString().trim().toLowerCase();
-            final status = const {'unlikely', 'possible', 'unclear'}.contains(statusRaw)
+            final clause = (entry['id'] ?? entry['clause'] ?? '')
+                .toString()
+                .trim();
+            final statusRaw = (entry['flag'] ?? entry['status'] ?? '')
+                .toString()
+                .trim()
+                .toLowerCase();
+            final status =
+                const {'unlikely', 'possible', 'unclear'}.contains(statusRaw)
                 ? statusRaw
                 : 'unclear';
             existing[clause] = {
@@ -230,8 +242,16 @@ class Guardrails {
               'clause': clause,
               'flag': status,
               'status': status,
-              'why': (entry['why'] ?? entry['reason'] ?? 'Not assessed — verify against the Act.').toString(),
-              'reason': (entry['why'] ?? entry['reason'] ?? 'Not assessed — verify against the Act.').toString(),
+              'why':
+                  (entry['why'] ??
+                          entry['reason'] ??
+                          'Not assessed — verify against the Act.')
+                      .toString(),
+              'reason':
+                  (entry['why'] ??
+                          entry['reason'] ??
+                          'Not assessed — verify against the Act.')
+                      .toString(),
             };
           }
         }
@@ -264,7 +284,9 @@ class Guardrails {
         }
       }
       if (defaulted > 0) {
-        warnings.add('Defaulted $defaulted unassessed Section 3 item(s) to "unclear".');
+        warnings.add(
+          'Defaulted $defaulted unassessed Section 3 item(s) to "unclear".',
+        );
       }
       data['section3'] = normalized;
     }
@@ -314,7 +336,7 @@ class Guardrails {
         systemPrompt:
             '${request.systemPrompt}\nIMPORTANT: Previous reply was invalid JSON or missed required keys (${requiredKeys.join(', ')}). Output strictly one valid JSON object only.',
         userDataPrompt: request.userDataPrompt,
-        maxTokens: request.maxTokens,
+        maxOutputTokens: request.maxOutputTokens,
         temperature: 0.1,
       );
       response = await engine.generate(retryRequest);
@@ -346,13 +368,14 @@ class Guardrails {
   static bool _hasRequiredKeys(
     Map<String, dynamic> data,
     List<String> requiredKeys,
-  ) =>
-      requiredKeys.every(data.containsKey);
+  ) => requiredKeys.every(data.containsKey);
 
   /// Chunks long documents so smaller on-device context windows never overflow.
   static List<String> chunkDocument(String text, {int maxChunkChars = 2500}) {
     final cleaned = text.trim();
-    if (cleaned.length <= maxChunkChars) return cleaned.isEmpty ? [] : [cleaned];
+    if (cleaned.length <= maxChunkChars) {
+      return cleaned.isEmpty ? [] : [cleaned];
+    }
 
     final chunks = <String>[];
     var start = 0;
@@ -384,8 +407,7 @@ class Guardrails {
       'Google Patents': 'https://patents.google.com/?q=$encoded',
       'The Lens': 'https://www.lens.org/lens/search/patent/list?q=$encoded',
       'Espacenet': 'https://worldwide.espacenet.com/patent/search?q=$encoded',
-      'Indian Patent Search':
-          'https://iprsearch.ipindia.gov.in/PublicSearch/PublicationSearch/Index',
+      'Indian Patent Search': 'https://iprsearch.ipindia.gov.in/PublicSearch/PublicationSearch/Index',
     };
   }
 
@@ -426,12 +448,16 @@ class Guardrails {
     final section3 = <Map<String, dynamic>>[];
     for (final item in kSection3Clauses) {
       var flag = 'unclear';
-      var why = 'Needs manual review against India\'s Patents Act, 1970 with an IP expert.';
+      var why =
+          'Needs manual review against India\'s Patents Act, 1970 with an IP expert.';
       if (kind == 'software_ai' && item.clause == '3(k)') {
         flag = 'possible';
         why = 'Software/AI ideas may face Section 3(k) scrutiny; highlight concrete technical effect on hardware or system performance.';
       } else if (kind == 'bio_chem_materials' &&
-          (item.clause == '3(d)' || item.clause == '3(e)' || item.clause == '3(j)' || item.clause == '3(p)')) {
+          (item.clause == '3(d)' ||
+              item.clause == '3(e)' ||
+              item.clause == '3(j)' ||
+              item.clause == '3(p)')) {
         flag = 'possible';
         why = 'Bio/chemistry/materials ideas should check efficacy data, synergy, biological source, and traditional knowledge overlap.';
       } else if (kind == 'device' && item.clause == '3(f)') {
@@ -497,15 +523,18 @@ class Guardrails {
     if (overconfidentPhrases.isNotEmpty) {
       issues.add({
         'stage': 'report',
-        'issue': 'Overconfident phrasing detected: ${overconfidentPhrases.take(4).join(', ')}.',
+        'issue':
+            'Overconfident phrasing detected: ${overconfidentPhrases.take(4).join(', ')}.',
         'severity': 'high',
-        'fix': 'Replace with hedged wording ("may", "could", "worth checking").',
+        'fix':
+            'Replace with hedged wording ("may", "could", "worth checking").',
       });
     }
     if (totalPaperCount > 0 && verifiedPaperCount < totalPaperCount) {
       issues.add({
         'stage': 'literature',
-        'issue': '${totalPaperCount - verifiedPaperCount} of $totalPaperCount paper(s) are not yet Crossref DOI-verified.',
+        'issue':
+            '${totalPaperCount - verifiedPaperCount} of $totalPaperCount paper(s) are not yet Crossref DOI-verified.',
         'severity': 'low',
         'fix': 'Enable Search mode to verify DOIs before citing in a formal intake.',
       });
@@ -514,8 +543,8 @@ class Guardrails {
     final confidence = missingInfo.length >= 3 || failedStages.length >= 2
         ? 'low'
         : (missingInfo.isEmpty && failedStages.isEmpty && verifiedPaperCount > 0
-            ? 'medium'
-            : 'low');
+              ? 'medium'
+              : 'low');
 
     return {
       'issues': issues,
@@ -583,8 +612,8 @@ class Guardrails {
     final band = score >= 80
         ? 'Ready for IP mentor review'
         : score >= 55
-            ? 'Good draft — close key gaps'
-            : 'Early stage — build details';
+        ? 'Good draft — close key gaps'
+        : 'Early stage — build details';
     return (score: score, band: band, gaps: gaps);
   }
 }

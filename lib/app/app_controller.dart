@@ -691,6 +691,7 @@ class AppController extends ChangeNotifier {
           stageId: def.id,
           systemPrompt: def.systemPrompt,
           userDataPrompt: inputText,
+          maxOutputTokens: def.maxOutputTokens,
         ),
         requiredKeys: def.requiredKeys,
         userInputText: inputText,

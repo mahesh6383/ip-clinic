@@ -9,10 +9,13 @@
 - Report overview now falls back to idea intake values and makes missing technical effects explicit. Market view now renders every existing model output field, with a clear empty result state.
 - Pipeline timeline now displays per-stage wall time and whether the stage retried.
 - Search mode now has a Crossref scholarly metadata adapter alongside OpenAlex. Search sends only the exact reviewed keyword string to both providers, deduplicates DOI/title matches, and stores provider provenance on each record. The pipeline no longer silently starts keyword or DOI requests; explicit search and DOI review dialogs are required.
-- Following the phone result with the 328 MiB INT4 model, the app now offers the stock Qwen3 0.6B `.litertlm` (~614 MiB) as its only model choice. No new model file was downloaded; its speed and quality still require a real-phone run.
-- `flutter analyze`: passed. `git diff --check`: passed. `flutter test` stopped before running tests because disk space ran out compiling a macOS `objective_c` hook.
+- Following the phone result with the 328 MiB INT4 model, the app now offers the stock Qwen3 0.6B `.litertlm` (~614 MiB) as its only model choice. No new model file was downloaded; the user later confirmed good report quality on the full model.
+- Phone test of the full Qwen3 model returned good report quality. User measured stages 1–7 at about 66s, 72s, 27s, 21s, 51s, 90s and 32s respectively; stage 8 timing was not supplied.
+- Each stage now sends a hard output-token cap to LiteRT-LM: clarify 384, literature 448, prior art 320, market 384, significance 384, risks 448, review 320 and polish 320. The cap is retained on the single JSON retry. This is an optimization hypothesis and needs another phone run to measure.
+- Refreshed the app’s violet/navy/teal visual system, intake journey cues, analysis follow-up copy, progress labels, and report workspace tabs while preserving the existing privacy choices and reviewed search flow.
+- `flutter analyze`: passed with no issues. `flutter test`: passed **20/20**. `git diff --check`: passed.
 - User-requested cleanup removed regenerable `build/`, `.dart_tool/`, Flutter plugin metadata, the temporary APK copy created during inspection, and the 91 package versions pinned by this app's lockfile (about 143 MiB) from the shared Dart cache. Unrelated Flutter/tooling and other package cache entries were preserved. Disk reported about 2.0 GiB available after cleanup.
-- GitHub Actions run 9 passed dependency resolution, the EgressGate boundary check, and analysis; its DOI path-encoding test exposed an egress validation bug. Decoding the path before comparison fixed it. Local `flutter analyze` passes and `flutter test` passes **20/20**. The correction and full-Qwen-only catalog will be checked by the next push. `flutter pub get` restored the pinned local dependencies for this verification.
+- GitHub Actions run 9 passed dependency resolution, the EgressGate boundary check, and analysis; its DOI path-encoding test exposed an egress validation bug. Decoding the path before comparison fixed it. The full-Qwen catalog and correction are pushed in `6dba516`; local `flutter analyze` and `flutter test` passed. `flutter pub get` restored the pinned local dependencies for verification.
 
 ## Dependencies added
 - `flutter_edge_ai` (`2.9.6`) + `flutter_edge_ai_litertlm` (`1.25.2`): Dart/FFI LiteRT-LM bindings (strictly `.fromFile()`, never `.fromNetwork()`).
@@ -30,11 +33,11 @@
   - Made Stages 6 (`risks`) and 7 (`review`) lean & hybrid: Qwen3 returns only the 2–4 relevant Section 3 clauses (Dart merges all 12 canonical clauses defaulting others to `"unclear"`); Dart injects a deterministic `<audit>` (regex overconfident-phrase scan, missing fields, DOI verification ratio, failed stages); added deterministic fallbacks so Stages 6 & 7 never fail blank.
   - Added deterministic **IP Filing-Readiness Score (0–100)** card on the Report Brief tab (`Guardrails.computeFilingReadiness`).
   - Added 4 unit tests in `test/core/guardrails_test.dart` covering JSON repair, overconfidence scan, deterministic Section 3 fallback, and readiness score.
-- **ML Stages 6–7 verified & Stage 8 decision (`ml/VERIFICATION_RESULT.md`):**
+- **Historical ML experiment (see `ml/VERIFICATION_RESULT.md`):**
   - Exported custom LoRA `model.litertlm` (`327.8 MiB`, `dynamic_wi4b32_afp32`, `cache_length=4096`) loaded in `11.0s` on CPU via `litert_lm.Engine`.
   - Discovered `litert_lm` `/no_think` quirk: actual JSON can appear in `resp.channels['thought']` while `resp.contents[0].text` is empty.
   - Across 48 verified runs (`8 ideas × 6 stages`), the fine-tuned checkpoint showed severe overfitting (`<user_data>` echoing, Chinese reasoning leakage, `"puter"` loop, invented US patent numbers, over-hedged collapse, and `INJ-01` `$50 billion` leak).
-  - **NO-GO for shipping the fine-tuned weights.** Integrated **stock `Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`** (~328 MiB, ungated Apache 2.0) as the default Light model in `ModelCatalog` (`lib/core/llm/model_manifest.dart`) and `AppController`, keeping stock 614 MB `Qwen3-0.6B.litertlm` as fallback alongside `Gemma 4 E2B` and `Gemma 3 1B`.
+  - **NO-GO for shipping that fine-tuned checkpoint.** The current app catalog now uses stock Qwen3 0.6B `.litertlm` (~614 MiB) only, based on the later user phone test and quality feedback.
 - **ML Stage 4 ready (`ml/notebooks/00_build_dataset.ipynb`):**
   - Targeted Colab T4 dataset generator (~220 synthetic ideas disjoint from `ml/eval/ideas.json`, incl. vague, non-patentable, and fresh injection cases) using Apache-2.0 `Qwen/Qwen3-4B` (4-bit) with strict Python filtering.
   - Exports `train.jsonl`, `val.jsonl` (split by idea), and `sample_30_review.jsonl` for quick review before running Notebook 2 (`02_train_lora_qwen3.ipynb`).
@@ -94,7 +97,7 @@
   - Single-`EgressGate` grep check: **passed**
 
 ## Not yet built / not yet tested
-- Not yet tested with a real `.litertlm` model on the Nothing Phone (3a) Pro (test both `Qwen3 0.6B` one-tap and `Gemma 4 E2B`).
+- Stage output caps have not yet been measured on the Nothing Phone (3a) Pro. Compare stage time, report quality, retries, and any incomplete JSON against the user’s supplied baseline.
 - Encrypted SQLite + OS keystore key storage (currently JSON-file-backed `AppStore` seam).
 - DOCX / text PDF input document import & DOCX report export.
 - Android `share_plus` / system save-as picker for exported PDFs (currently saved to app documents directory with full path shown).
@@ -102,7 +105,7 @@
 - macOS and Windows release builds (deferred until Android is ready).
 
 ## Next
-1. Extend evidence retrieval with permitted patent and public-data providers (EPO/Lens credentials and terms require review; do not automate PATENTSCOPE scraping).
-2. Design stage-specific evidence bundles, strict schemas, caching, rate-limit/backoff, and a deterministic eight-stage orchestrator with model calls limited to drafting/reasoning.
-3. Add constrained local editing actions for idea, intake sheet, and manuscript with preview and explicit apply; then redesign the end-user report flow.
-4. Benchmark and improve stage latency and quality on the phone before changing model weights or expanding the agent graph.
+1. Re-test the capped outputs on the phone and adjust caps based on response completeness, retry rate, latency, and report quality.
+2. Add constrained local editing actions for idea, intake sheet, and manuscript with preview and explicit apply.
+3. Continue evidence and orchestration work only through approved providers and the EgressGate; do not automate PATENTSCOPE scraping.
+4. Build the Colab custom-model workflow later, after cap and prompt measurements establish the remaining model bottleneck.

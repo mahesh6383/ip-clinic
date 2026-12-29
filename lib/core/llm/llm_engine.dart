@@ -27,23 +27,23 @@ class LlmRequest {
     required this.stageId,
     required this.systemPrompt,
     required this.userDataPrompt,
-    this.maxTokens = 1024,
+    this.maxOutputTokens = 384,
     this.temperature = 0.2,
   });
 
   final String stageId;
   final String systemPrompt;
+
   /// Untrusted user/document data must always be kept separate as data.
   final String userDataPrompt;
-  final int maxTokens;
+
+  /// Hard generation cap for this stage's reply, excluding the prompt.
+  final int maxOutputTokens;
   final double temperature;
 }
 
 class LlmResponse {
-  const LlmResponse({
-    required this.rawText,
-    required this.metrics,
-  });
+  const LlmResponse({required this.rawText, required this.metrics});
 
   final String rawText;
   final LlmMetrics metrics;
