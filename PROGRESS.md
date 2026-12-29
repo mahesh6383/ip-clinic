@@ -5,6 +5,12 @@
 - **Test phone:** Nothing Phone (3a) Pro, 8 GB RAM, Android 17, 7 GB free storage.
 - **GitHub repo:** `https://github.com/mahesh6383/ip-clinic` (CI builds Android arm64 release APK).
 
+## Latest work (2026-12-30)
+- Report overview now falls back to idea intake values and makes missing technical effects explicit. Market view now renders every existing model output field, with a clear empty result state.
+- Pipeline timeline now displays per-stage wall time and whether the stage retried.
+- `flutter analyze`: passed. `git diff --check`: passed. `flutter test` stopped before running tests because disk space ran out compiling a macOS `objective_c` hook.
+- User-requested project cleanup ran with `flutter clean`; removed only regenerable `build/`, `.dart_tool/`, and Flutter plugin metadata. Removed the temporary APK copy created during inspection. Disk reports about 1.8 GiB available. Shared `~/.pub-cache` was left intact because it contains packages for Flutter tooling and may serve other projects.
+
 ## Dependencies added
 - `flutter_edge_ai` (`2.9.6`) + `flutter_edge_ai_litertlm` (`1.25.2`): Dart/FFI LiteRT-LM bindings (strictly `.fromFile()`, never `.fromNetwork()`).
 - `path_provider`: app-private sandbox storage for models, state, and exported PDFs.
@@ -93,6 +99,6 @@
 - macOS and Windows release builds (deferred until Android is ready).
 
 ## Next
-1. Download the new Android APK from GitHub Actions (`https://github.com/mahesh6383/ip-clinic/actions`).
-2. Test one-tap `Qwen3 0.6B` download & auto-setup on the Nothing Phone (3a) Pro, run the full 8-stage pipeline, fetch real OpenAlex papers, verify DOIs, and export a PDF manuscript draft.
-3. Add encrypted SQLite + OS keystore, DOCX/PDF import & share sheet, then benchmark `Gemma 4 E2B` quality vs `Qwen3 0.6B`.
+1. Design source-specific retrieval and eight-stage orchestration with clear provenance, reviewed search terms, caching, rate-limit/backoff, and no autonomous network access outside `EgressGate`.
+2. Add constrained local editing actions for idea, intake sheet, and manuscript with preview and explicit apply; then redesign the end-user report flow.
+3. Benchmark and improve stage latency and quality on the phone before changing model weights or expanding the agent graph.

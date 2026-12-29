@@ -66,7 +66,10 @@ class _PipelineScreenState extends State<PipelineScreen> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton.icon(
             onPressed: () => Navigator.pop(ctx, true),
             icon: const Icon(Icons.search),
@@ -117,9 +120,8 @@ class _PipelineScreenState extends State<PipelineScreen> {
                         ctrl.idea.workingTitle.isEmpty
                             ? 'Automated 8-Step Analysis'
                             : ctrl.idea.workingTitle,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ),
                     Chip(
@@ -142,9 +144,9 @@ class _PipelineScreenState extends State<PipelineScreen> {
                       ? ctrl.pipelineStatusNote
                       : '${ctrl.isRealModelLoaded ? "On-device AI" : "Preview mode"} • ${ctrl.selectedModelSpec.name}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: cs.primary,
-                      ),
+                    fontWeight: FontWeight.w600,
+                    color: cs.primary,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -152,22 +154,34 @@ class _PipelineScreenState extends State<PipelineScreen> {
                   runSpacing: 8,
                   children: [
                     FilledButton.icon(
-                      onPressed: ctrl.isRunningPipeline ? null : ctrl.startAutomatedPipeline,
-                      icon: Icon(ctrl.isRunningPipeline ? Icons.hourglass_top : Icons.play_arrow),
+                      onPressed: ctrl.isRunningPipeline
+                          ? null
+                          : ctrl.startAutomatedPipeline,
+                      icon: Icon(
+                        ctrl.isRunningPipeline
+                            ? Icons.hourglass_top
+                            : Icons.play_arrow,
+                      ),
                       label: Text(
                         ctrl.isRunningPipeline
                             ? 'Running...'
-                            : (doneCount > 0 ? 'Restart pipeline' : 'Start analysis'),
+                            : (doneCount > 0
+                                  ? 'Restart pipeline'
+                                  : 'Start analysis'),
                       ),
                     ),
                     if (allDone || doneCount > 0)
                       OutlinedButton.icon(
                         onPressed: widget.onOpenReport,
                         icon: const Icon(Icons.description_outlined),
-                        label: Text(allDone ? 'Open live report' : 'View progress'),
+                        label: Text(
+                          allDone ? 'Open live report' : 'View progress',
+                        ),
                       ),
                     OutlinedButton.icon(
-                      onPressed: ctrl.isSearchingPapers ? null : _confirmAndSearchOpenAlex,
+                      onPressed: ctrl.isSearchingPapers
+                          ? null
+                          : _confirmAndSearchOpenAlex,
                       icon: const Icon(Icons.travel_explore),
                       label: const Text('Fetch real papers'),
                     ),
@@ -200,9 +214,8 @@ class _PipelineScreenState extends State<PipelineScreen> {
                       Expanded(
                         child: Text(
                           'Quick follow-ups before Steps 2–8',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                       ),
                     ],
@@ -214,27 +227,29 @@ class _PipelineScreenState extends State<PipelineScreen> {
                   ),
                   const SizedBox(height: 12),
                   for (final q in ctrl.pendingQuestions) ...[
-                    Builder(builder: (_) {
-                      final tc = _qCtrls.putIfAbsent(
-                        q.id,
-                        () => TextEditingController(
-                          text: ctrl.idea.followUpAnswers[q.id] ?? '',
-                        ),
-                      );
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: TextField(
-                          controller: tc,
-                          maxLines: 2,
-                          decoration: InputDecoration(
-                            labelText: q.prompt,
-                            filled: true,
-                            fillColor: cs.surface,
-                            border: const OutlineInputBorder(),
+                    Builder(
+                      builder: (_) {
+                        final tc = _qCtrls.putIfAbsent(
+                          q.id,
+                          () => TextEditingController(
+                            text: ctrl.idea.followUpAnswers[q.id] ?? '',
                           ),
-                        ),
-                      );
-                    }),
+                        );
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: TextField(
+                            controller: tc,
+                            maxLines: 2,
+                            decoration: InputDecoration(
+                              labelText: q.prompt,
+                              filled: true,
+                              fillColor: cs.surface,
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ],
                   const SizedBox(height: 6),
                   Row(
@@ -295,59 +310,84 @@ class _PipelineScreenState extends State<PipelineScreen> {
                       TextButton(
                         onPressed: ctrl.isSearchingPapers
                             ? null
-                            : () => ctrl.verifyRetrievedDoisWithCrossref(userConfirmed: true),
+                            : () => ctrl.verifyRetrievedDoisWithCrossref(
+                                userConfirmed: true,
+                              ),
                         child: const Text('Verify DOIs'),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   for (var i = 0; i < ctrl.retrievedPapers.length; i++) ...[
-                    Builder(builder: (_) {
-                      final p = ctrl.retrievedPapers[i];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '[${i + 1}] ',
-                              style: TextStyle(fontWeight: FontWeight.w700, color: cs.primary),
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(p.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                                  Text(
-                                    '${p.authors.take(3).join(', ')}${p.year != null ? ' (${p.year})' : ''}${p.venue.isNotEmpty ? ' • ${p.venue}' : ''}',
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                                    decoration: BoxDecoration(
-                                      color: (p.verifiedByCrossref ? Colors.green : Colors.blueGrey)
-                                          .withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(99),
-                                    ),
-                                    child: Text(
-                                      p.verifiedByCrossref
-                                          ? 'Verified in Crossref'
-                                          : (p.doi.isNotEmpty ? 'DOI ready to check' : 'No DOI'),
-                                      style: TextStyle(
-                                        fontSize: 10.5,
+                    Builder(
+                      builder: (_) {
+                        final p = ctrl.retrievedPapers[i];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '[${i + 1}] ',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.primary,
+                                ),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      p.title,
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.w600,
-                                        color: p.verifiedByCrossref ? Colors.green.shade800 : Colors.blueGrey,
+                                        fontSize: 13,
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    Text(
+                                      '${p.authors.take(3).join(', ')}${p.year != null ? ' (${p.year})' : ''}${p.venue.isNotEmpty ? ' • ${p.venue}' : ''}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            (p.verifiedByCrossref
+                                                    ? Colors.green
+                                                    : Colors.blueGrey)
+                                                .withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(99),
+                                      ),
+                                      child: Text(
+                                        p.verifiedByCrossref
+                                            ? 'Verified in Crossref'
+                                            : (p.doi.isNotEmpty
+                                                  ? 'DOI ready to check'
+                                                  : 'No DOI'),
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: p.verifiedByCrossref
+                                              ? Colors.green.shade800
+                                              : Colors.blueGrey,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 ],
               ),
@@ -371,8 +411,12 @@ class _PipelineScreenState extends State<PipelineScreen> {
                   _PipelineStepRow(
                     def: def,
                     result: ctrl.stageResults[def.id],
-                    isActive: ctrl.isRunningPipeline && ctrl.activeStageIndex == def.number - 1,
-                    onRerun: ctrl.isRunningPipeline ? null : () => ctrl.runStage(def),
+                    isActive:
+                        ctrl.isRunningPipeline &&
+                        ctrl.activeStageIndex == def.number - 1,
+                    onRerun: ctrl.isRunningPipeline
+                        ? null
+                        : () => ctrl.runStage(def),
                   ),
               ],
             ),
@@ -421,15 +465,39 @@ class _PipelineStepRow extends StatelessWidget {
               child: st == StageStatus.done
                   ? const Icon(Icons.check, size: 16)
                   : st == StageStatus.failed
-                      ? const Icon(Icons.close, size: 16)
-                      : Text('${def.number}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ? const Icon(Icons.close, size: 16)
+                  : Text(
+                      '${def.number}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
             ),
-      title: Text(def.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-      subtitle: Text(
-        st == StageStatus.failed
-            ? (result?.error ?? 'Did not complete')
-            : def.shortDesc,
-        style: TextStyle(fontSize: 12, color: st == StageStatus.failed ? Colors.red : null),
+      title: Text(
+        def.title,
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            st == StageStatus.failed
+                ? (result?.error ?? 'Did not complete')
+                : def.shortDesc,
+            style: TextStyle(
+              fontSize: 12,
+              color: st == StageStatus.failed ? Colors.red : null,
+            ),
+          ),
+          if (result?.status != StageStatus.running &&
+              (result?.elapsedMs ?? 0) > 0)
+            Text(
+              '${_formatStageDuration(result?.elapsedMs ?? 0)}${result?.retried == true ? ' • retried once' : ''}',
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: cs.onSurfaceVariant),
+            ),
+        ],
       ),
       trailing: st == StageStatus.done || st == StageStatus.failed
           ? IconButton(
@@ -439,5 +507,13 @@ class _PipelineStepRow extends StatelessWidget {
             )
           : null,
     );
+  }
+
+  String _formatStageDuration(int milliseconds) {
+    if (milliseconds < 1000) return '$milliseconds ms';
+    final seconds = milliseconds / 1000;
+    return seconds < 60
+        ? '${seconds.toStringAsFixed(1)} sec'
+        : '${(seconds / 60).toStringAsFixed(1)} min';
   }
 }

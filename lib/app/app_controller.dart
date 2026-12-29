@@ -18,14 +18,22 @@ import '../features/report/manuscript_formatter.dart';
 import '../features/report/pdf_exporter.dart';
 
 class AcademyLesson {
-  const AcademyLesson({required this.heading, required this.paragraphs, required this.points});
+  const AcademyLesson({
+    required this.heading,
+    required this.paragraphs,
+    required this.points,
+  });
   final String heading;
   final List<String> paragraphs;
   final List<String> points;
 }
 
 class AcademyClassifyItem {
-  const AcademyClassifyItem({required this.text, required this.answerIndex, required this.why});
+  const AcademyClassifyItem({
+    required this.text,
+    required this.answerIndex,
+    required this.why,
+  });
   final String text;
   final int answerIndex;
   final String why;
@@ -89,9 +97,11 @@ class AppController extends ChangeNotifier {
     LlmEngine? llmEngine,
     ModelDownloader? modelDownloader,
     ResearchClient? researchClient,
-  })  : _llmEngine = llmEngine ?? FakeLlmEngine(),
-        modelDownloader = modelDownloader ?? ModelDownloader(egressGate: egressGate),
-        researchClient = researchClient ?? ResearchClient(egressGate: egressGate);
+  }) : _llmEngine = llmEngine ?? FakeLlmEngine(),
+       modelDownloader =
+           modelDownloader ?? ModelDownloader(egressGate: egressGate),
+       researchClient =
+           researchClient ?? ResearchClient(egressGate: egressGate);
 
   final AppStore store;
   final EgressGate egressGate;
@@ -102,7 +112,8 @@ class AppController extends ChangeNotifier {
   LlmEngine get llmEngine => _llmEngine;
   ModelSpec selectedModelSpec = ModelCatalog.qwen306bInt4Light;
   LlmBackend selectedBackend = LlmBackend.auto;
-  String modelLoadStatus = 'Preview mode active — download a local model for real on-device AI.';
+  String modelLoadStatus =
+      'Preview mode active — download a local model for real on-device AI.';
   bool isModelLoading = false;
   bool isRealModelInstalled = false;
   bool isRealModelLoaded = false;
@@ -155,7 +166,10 @@ class AppController extends ChangeNotifier {
     }
     final storedResults = store.stageResults;
     stageResults = storedResults.map(
-      (k, v) => MapEntry(k, StageResult.fromJson(Map<String, dynamic>.from(v as Map))),
+      (k, v) => MapEntry(
+        k,
+        StageResult.fromJson(Map<String, dynamic>.from(v as Map)),
+      ),
     );
     retrievedPapers = store.retrievedPapers.map(PaperRecord.fromJson).toList();
     _loadAcademyState(store.academyState);
@@ -173,12 +187,19 @@ class AppController extends ChangeNotifier {
     completedModules = Set<String>.from(
       st['completedModules'] as List? ?? store.completedAcademyModules,
     );
-    academyActivitiesDone = Set<String>.from(st['activitiesDone'] as List? ?? const []);
+    academyActivitiesDone = Set<String>.from(
+      st['activitiesDone'] as List? ?? const [],
+    );
     final best = st['bestQuiz'] as Map? ?? const {};
-    academyBestQuiz = best.map((k, v) => MapEntry(k.toString(), (v as num).toInt()));
+    academyBestQuiz = best.map(
+      (k, v) => MapEntry(k.toString(), (v as num).toInt()),
+    );
     final lessons = st['lessonsDone'] as Map? ?? const {};
     academyLessonsDone = lessons.map(
-      (k, v) => MapEntry(k.toString(), Set<int>.from((v as List).map((e) => (e as num).toInt()))),
+      (k, v) => MapEntry(
+        k.toString(),
+        Set<int>.from((v as List).map((e) => (e as num).toInt())),
+      ),
     );
   }
 
@@ -250,7 +271,8 @@ class AppController extends ChangeNotifier {
         if (await modelDownloader.isInstalled(spec)) {
           selectedModelSpec = spec;
           isRealModelInstalled = true;
-          modelLoadStatus = '${spec.name} is installed in your sandbox. Tap Load to activate.';
+          modelLoadStatus =
+              '${spec.name} is installed in your sandbox. Tap Load to activate.';
           return;
         }
       }
@@ -259,7 +281,9 @@ class AppController extends ChangeNotifier {
 
   Future<void> _loadBundledConfigs() async {
     try {
-      final qRaw = await rootBundle.loadString('assets/config/follow_up_questions.json');
+      final qRaw = await rootBundle.loadString(
+        'assets/config/follow_up_questions.json',
+      );
       final qJson = jsonDecode(qRaw) as Map<String, dynamic>;
       final kinds = qJson['kinds'] as Map<String, dynamic>? ?? {};
       final labels = <String, String>{};
@@ -283,7 +307,9 @@ class AppController extends ChangeNotifier {
     } catch (_) {}
 
     try {
-      final aRaw = await rootBundle.loadString('assets/academy/academy_modules.json');
+      final aRaw = await rootBundle.loadString(
+        'assets/academy/academy_modules.json',
+      );
       final aJson = jsonDecode(aRaw) as Map<String, dynamic>;
       academyPassScore = aJson['pass'] as int? ?? 3;
       academyModules = (aJson['modules'] as List? ?? const [])
@@ -304,18 +330,20 @@ class AppController extends ChangeNotifier {
               type: actMap['type'] as String? ?? 'classify',
               title: actMap['title'] as String? ?? 'Activity',
               intro: actMap['intro'] as String? ?? '',
-              options: List<String>.from(actMap['options'] as List? ?? const []),
+              options: List<String>.from(
+                actMap['options'] as List? ?? const [],
+              ),
               classifyItems: actMap['type'] == 'classify'
                   ? (actMap['items'] as List? ?? const [])
-                      .whereType<Map>()
-                      .map(
-                        (it) => AcademyClassifyItem(
-                          text: it['t'] as String? ?? '',
-                          answerIndex: it['a'] as int? ?? 0,
-                          why: it['why'] as String? ?? '',
-                        ),
-                      )
-                      .toList()
+                        .whereType<Map>()
+                        .map(
+                          (it) => AcademyClassifyItem(
+                            text: it['t'] as String? ?? '',
+                            answerIndex: it['a'] as int? ?? 0,
+                            why: it['why'] as String? ?? '',
+                          ),
+                        )
+                        .toList()
                   : const [],
               orderItems: actMap['type'] == 'order'
                   ? List<String>.from(actMap['items'] as List? ?? const [])
@@ -408,7 +436,10 @@ class AppController extends ChangeNotifier {
     await _llmEngine.unload();
     _llmEngine = FakeLlmEngine();
     isRealModelLoaded = false;
-    await _llmEngine.loadModel(spec: selectedModelSpec, localFilePath: 'preview');
+    await _llmEngine.loadModel(
+      spec: selectedModelSpec,
+      localFilePath: 'preview',
+    );
     modelLoadStatus = 'Preview mode active (simulated) — no weights loaded.';
     notifyListeners();
   }
@@ -459,8 +490,7 @@ class AppController extends ChangeNotifier {
     isRunningPipeline = false;
     activeStageIndex = -1;
     pipelinePausedForQuestions = true;
-    pipelineStatusNote =
-        'Paused briefly so you can answer a few targeted questions before Steps 2–8 run.';
+    pipelineStatusNote = 'Paused briefly so you can answer a few targeted questions before Steps 2–8 run.';
     notifyListeners();
   }
 
@@ -536,14 +566,17 @@ class AppController extends ChangeNotifier {
             retrievedPapers.isEmpty) {
           final q = extractSearchQuery();
           if (q.isNotEmpty) {
-            pipelineStatusNote = 'Step 2 of 8: Searching OpenAlex for real papers...';
+            pipelineStatusNote =
+                'Step 2 of 8: Searching OpenAlex for real papers...';
             notifyListeners();
             try {
               retrievedPapers = await researchClient.searchOpenAlex(
                 keywords: q,
                 userConfirmed: true,
               );
-              await store.setRetrievedPapers(retrievedPapers.map((p) => p.toJson()).toList());
+              await store.setRetrievedPapers(
+                retrievedPapers.map((p) => p.toJson()).toList(),
+              );
             } catch (e) {
               researchStatus = 'OpenAlex search skipped: $e';
             }
@@ -561,7 +594,8 @@ class AppController extends ChangeNotifier {
 
         await _runSingleStage(def);
       }
-      pipelineStatusNote = 'All 8 steps complete! Your live report & manuscript are ready.';
+      pipelineStatusNote =
+          'All 8 steps complete! Your live report & manuscript are ready.';
       onAllDone?.call();
     } finally {
       isRunningPipeline = false;
@@ -577,11 +611,18 @@ class AppController extends ChangeNotifier {
 
   Future<void> _runSingleStage(StageDefinition def) async {
     if (!_llmEngine.isLoaded) {
-      await _llmEngine.loadModel(spec: selectedModelSpec, localFilePath: 'preview');
+      await _llmEngine.loadModel(
+        spec: selectedModelSpec,
+        localFilePath: 'preview',
+      );
     }
 
-    stageResults[def.id] = StageResult(stageId: def.id, status: StageStatus.running);
+    stageResults[def.id] = StageResult(
+      stageId: def.id,
+      status: StageStatus.running,
+    );
     notifyListeners();
+    final stageTimer = Stopwatch()..start();
 
     try {
       final userData = StringBuffer(idea.toPromptText());
@@ -591,14 +632,17 @@ class AppController extends ChangeNotifier {
         userData.writeln('\n<sources>');
         for (var i = 0; i < retrievedPapers.length; i++) {
           final p = retrievedPapers[i];
-          final abs = p.abstractText.isNotEmpty ? ' Abstract: ${p.abstractText}' : '';
+          final abs = p.abstractText.isNotEmpty
+              ? ' Abstract: ${p.abstractText}'
+              : '';
           userData.writeln('[${i + 1}] ${p.toCitationLine()}.$abs');
         }
         userData.writeln('</sources>');
       }
 
       // Stage 3: pass Stage 1 concepts to ground patent search strings.
-      if (def.id == 'priorart' && stageResults['clarify']?.data['concepts'] != null) {
+      if (def.id == 'priorart' &&
+          stageResults['clarify']?.data['concepts'] != null) {
         userData.writeln(
           '\n<concepts>${jsonEncode(stageResults['clarify']!.data['concepts'])}</concepts>',
         );
@@ -609,13 +653,23 @@ class AppController extends ChangeNotifier {
         final clauses = kSection3Clauses
             .map((c) => {'id': c.clause, 'label': c.label})
             .toList();
-        userData.writeln('\n<section3_checklist>${jsonEncode(clauses)}</section3_checklist>');
+        userData.writeln(
+          '\n<section3_checklist>${jsonEncode(clauses)}</section3_checklist>',
+        );
       }
 
       // Stages 7 & 8: pass a compact summary of upstream stages so review & polish actually work.
       final upstream = <String, dynamic>{};
       if (def.id == 'review' || def.id == 'polish') {
-        for (final sid in const ['clarify', 'literature', 'priorart', 'market', 'significance', 'risks', 'review']) {
+        for (final sid in const [
+          'clarify',
+          'literature',
+          'priorart',
+          'market',
+          'significance',
+          'risks',
+          'review',
+        ]) {
           if (sid == def.id) continue;
           final d = stageResults[sid]?.data;
           if (d != null && d.isNotEmpty) {
@@ -638,7 +692,8 @@ class AppController extends ChangeNotifier {
           : const <String>[];
       final missingFields = <String>[
         if (idea.followUpAnswers.isEmpty) 'follow-up technical details',
-        if (idea.alreadyPublic != 'no' && idea.disclosureDates.trim().isEmpty) 'disclosure dates',
+        if (idea.alreadyPublic != 'no' && idea.disclosureDates.trim().isEmpty)
+          'disclosure dates',
         if (idea.applicantAndSupervisor.trim().isEmpty) 'applicant/supervisor',
         if (retrievedPapers.isEmpty) 'verified literature/prior-art sources',
       ];
@@ -646,7 +701,9 @@ class AppController extends ChangeNotifier {
           .where((e) => e.value.status == StageStatus.failed && e.key != def.id)
           .map((e) => e.key)
           .toList();
-      final verifiedCount = retrievedPapers.where((p) => p.verifiedByCrossref).length;
+      final verifiedCount = retrievedPapers
+          .where((p) => p.verifiedByCrossref)
+          .length;
 
       if (def.id == 'review') {
         final audit = {
@@ -670,7 +727,9 @@ class AppController extends ChangeNotifier {
         requiredKeys: def.requiredKeys,
         userInputText: inputText,
         allowedReferences: def.id == 'literature' && retrievedPapers.isNotEmpty
-            ? retrievedPapers.map((p) => p.doi.isNotEmpty ? p.doi : p.title).toList()
+            ? retrievedPapers
+                  .map((p) => p.doi.isNotEmpty ? p.doi : p.title)
+                  .toList()
             : _allowedReferences,
       );
 
@@ -698,7 +757,7 @@ class AppController extends ChangeNotifier {
         data: result.data,
         warnings: warnings,
         retried: result.retried,
-        elapsedMs: result.metrics.elapsed.inMilliseconds,
+        elapsedMs: stageTimer.elapsedMilliseconds,
         tokensPerSecond: result.metrics.tokensPerSecond,
         isFake: result.metrics.isFake,
       );
@@ -717,6 +776,7 @@ class AppController extends ChangeNotifier {
             'Model output was incomplete; applied deterministic Section 3 rule triage. Re-run to refine.',
           ],
           retried: true,
+          elapsedMs: stageTimer.elapsedMilliseconds,
         );
       } else if (def.id == 'review') {
         final upstreamForScan = <String, dynamic>{};
@@ -725,18 +785,28 @@ class AppController extends ChangeNotifier {
             upstreamForScan[entry.key] = entry.value.data;
           }
         }
-        final overconfident = Guardrails.scanOverconfidentPhrases(upstreamForScan);
+        final overconfident = Guardrails.scanOverconfidentPhrases(
+          upstreamForScan,
+        );
         final missingFields = <String>[
           if (idea.followUpAnswers.isEmpty) 'follow-up technical details',
-          if (idea.alreadyPublic != 'no' && idea.disclosureDates.trim().isEmpty) 'disclosure dates',
-          if (idea.applicantAndSupervisor.trim().isEmpty) 'applicant/supervisor',
+          if (idea.alreadyPublic != 'no' && idea.disclosureDates.trim().isEmpty)
+            'disclosure dates',
+          if (idea.applicantAndSupervisor.trim().isEmpty)
+            'applicant/supervisor',
           if (retrievedPapers.isEmpty) 'verified literature/prior-art sources',
         ];
         final failedStages = stageResults.entries
-            .where((entry) => entry.value.status == StageStatus.failed && entry.key != 'review')
+            .where(
+              (entry) =>
+                  entry.value.status == StageStatus.failed &&
+                  entry.key != 'review',
+            )
             .map((entry) => entry.key)
             .toList();
-        final verifiedCount = retrievedPapers.where((p) => p.verifiedByCrossref).length;
+        final verifiedCount = retrievedPapers
+            .where((p) => p.verifiedByCrossref)
+            .length;
 
         stageResults[def.id] = StageResult(
           stageId: def.id,
@@ -752,12 +822,14 @@ class AppController extends ChangeNotifier {
             'Model output was incomplete; generated deterministic audit from upstream stages.',
           ],
           retried: true,
+          elapsedMs: stageTimer.elapsedMilliseconds,
         );
       } else {
         stageResults[def.id] = StageResult(
           stageId: def.id,
           status: StageStatus.failed,
           error: e.toString(),
+          elapsedMs: stageTimer.elapsedMilliseconds,
         );
       }
     }
@@ -765,7 +837,10 @@ class AppController extends ChangeNotifier {
     await _persistStageResults();
   }
 
-  Future<void> runLiteratureSearch({required String keywords, required bool userConfirmed}) async {
+  Future<void> runLiteratureSearch({
+    required String keywords,
+    required bool userConfirmed,
+  }) async {
     isSearchingPapers = true;
     researchStatus = 'Searching OpenAlex with keywords only...';
     notifyListeners();
@@ -787,7 +862,9 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> verifyRetrievedDoisWithCrossref({required bool userConfirmed}) async {
+  Future<void> verifyRetrievedDoisWithCrossref({
+    required bool userConfirmed,
+  }) async {
     isSearchingPapers = true;
     researchStatus = 'Checking DOIs against Crossref...';
     notifyListeners();
@@ -818,10 +895,10 @@ class AppController extends ChangeNotifier {
   }
 
   List<String> get _allowedReferences => [
-        ...idea.allowedReferences,
-        ...retrievedPapers.map((p) => p.doi).where((d) => d.isNotEmpty),
-        ...retrievedPapers.map((p) => p.title).where((t) => t.length >= 6),
-      ];
+    ...idea.allowedReferences,
+    ...retrievedPapers.map((p) => p.doi).where((d) => d.isNotEmpty),
+    ...retrievedPapers.map((p) => p.title).where((t) => t.length >= 6),
+  ];
 
   String extractSearchQuery() {
     final clarify = stageResults['clarify']?.data;

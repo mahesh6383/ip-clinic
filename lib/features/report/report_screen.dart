@@ -23,13 +23,15 @@ class _ReportScreenState extends State<ReportScreen> {
       final path = await widget.controller.exportPdf();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PDF saved to:\n$path'), duration: const Duration(seconds: 5)),
+        SnackBar(
+          content: Text('PDF saved to:\n$path'),
+          duration: const Duration(seconds: 5),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PDF export failed: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('PDF export failed: $e')));
     } finally {
       if (mounted) setState(() => _savingPdf = false);
     }
@@ -38,7 +40,10 @@ class _ReportScreenState extends State<ReportScreen> {
   void _copy(BuildContext context, String text, String label) {
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Copied $label'), duration: const Duration(seconds: 2)),
+      SnackBar(
+        content: Text('Copied $label'),
+        duration: const Duration(seconds: 2),
+      ),
     );
   }
 
@@ -63,10 +68,11 @@ class _ReportScreenState extends State<ReportScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    ctrl.idea.workingTitle.isEmpty ? 'Live Report' : ctrl.idea.workingTitle,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                    ctrl.idea.workingTitle.isEmpty
+                        ? 'Live Report'
+                        : ctrl.idea.workingTitle,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -112,7 +118,12 @@ class _ReportScreenState extends State<ReportScreen> {
                       ),
                     ),
                     _buildReadinessCard(context, ctrl),
-                    _buildOverviewCard(context, R['clarify']),
+                    _buildOverviewCard(
+                      context,
+                      ctrl,
+                      R['clarify'],
+                      R['polish'],
+                    ),
                     _buildLiteratureCard(context, ctrl, R['literature']),
                     _buildPriorArtCard(context, ctrl, R['priorart']),
                     _buildMarketCard(context, R['market']),
@@ -132,7 +143,8 @@ class _ReportScreenState extends State<ReportScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: OutlinedButton.icon(
-                        onPressed: () => _copy(context, manuscript, 'manuscript draft'),
+                        onPressed: () =>
+                            _copy(context, manuscript, 'manuscript draft'),
                         icon: const Icon(Icons.copy, size: 16),
                         label: const Text('Copy draft'),
                       ),
@@ -162,7 +174,12 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _sectionCard(BuildContext context, String title, String sub, Widget body) {
+  Widget _sectionCard(
+    BuildContext context,
+    String title,
+    String sub,
+    Widget body,
+  ) {
     final cs = Theme.of(context).colorScheme;
     return Card(
       elevation: 0,
@@ -176,7 +193,11 @@ class _ReportScreenState extends State<ReportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
             Text(sub, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 10),
             body,
@@ -187,14 +208,17 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Widget _pending(String label) => Text(
-        '$label — run the pipeline to fill this section live.',
-        style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 13),
-      );
+    '$label — run the pipeline to fill this section live.',
+    style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 13),
+  );
 
   Widget _sub(String text) => Padding(
-        padding: const EdgeInsets.only(top: 10, bottom: 4),
-        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-      );
+    padding: const EdgeInsets.only(top: 10, bottom: 4),
+    child: Text(
+      text,
+      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+    ),
+  );
 
   List<dynamic> _safeList(dynamic v) => v is List ? v : const [];
 
@@ -203,7 +227,10 @@ class _ReportScreenState extends State<ReportScreen> {
 
   List<String> _safeStringList(dynamic v) {
     if (v is List) {
-      return v.map((e) => e.toString().trim()).where((s) => s.isNotEmpty).toList();
+      return v
+          .map((e) => e.toString().trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
     }
     if (v is String && v.trim().isNotEmpty) return [v.trim()];
     return const [];
@@ -219,7 +246,9 @@ class _ReportScreenState extends State<ReportScreen> {
       alreadyPublic: ctrl.idea.alreadyPublic,
       hasDisclosureDates: ctrl.idea.disclosureDates.trim().isNotEmpty,
       hasApplicantInfo: ctrl.idea.applicantAndSupervisor.trim().isNotEmpty,
-      hasLiterature: ctrl.retrievedPapers.isNotEmpty || ctrl.idea.knownCloseWork.trim().isNotEmpty,
+      hasLiterature:
+          ctrl.retrievedPapers.isNotEmpty ||
+          ctrl.idea.knownCloseWork.trim().isNotEmpty,
       hasCompletedRisks: R['risks']?.status == StageStatus.done,
       hasCompletedPolish: R['polish']?.status == StageStatus.done,
     );
@@ -243,18 +272,26 @@ class _ReportScreenState extends State<ReportScreen> {
               children: [
                 Text(
                   'Filing readiness: ${readiness.score}/100',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
                     readiness.band,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
                   ),
                 ),
               ],
@@ -279,11 +316,40 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _buildOverviewCard(BuildContext context, StageResult? res) {
+  Widget _buildOverviewCard(
+    BuildContext context,
+    AppController ctrl,
+    StageResult? res,
+    StageResult? polishRes,
+  ) {
     if (res == null || res.status != StageStatus.done) {
-      return _sectionCard(context, '1. Overview', 'Your idea, restated clearly', _pending('Waiting for Step 1'));
+      return _sectionCard(
+        context,
+        '1. Overview',
+        'Your idea, restated clearly',
+        _overviewFromIntake(ctrl.idea),
+      );
     }
     final d = res.data;
+    final polish = polishRes?.data ?? const <String, dynamic>{};
+    final problem = _firstNonEmpty(
+      d['problem'],
+      ctrl.idea.problem,
+      polish['problem_statement'],
+    );
+    final solution = _firstNonEmpty(
+      d['solution'],
+      ctrl.idea.solution,
+      polish['solution_summary'],
+    );
+    final effect = _firstNonEmpty(
+      d['technical_effect'],
+      polish['technical_effect'],
+    );
+    final restatement = _firstNonEmpty(
+      d['restatement'],
+      _composeOverview(ctrl.idea, problem, solution),
+    );
     return _sectionCard(
       context,
       '1. Overview',
@@ -291,22 +357,79 @@ class _ReportScreenState extends State<ReportScreen> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if ((d['restatement'] ?? '').toString().isNotEmpty)
-            Text(d['restatement'].toString(), style: const TextStyle(fontSize: 13.5, height: 1.4)),
+          Text(
+            restatement,
+            style: const TextStyle(fontSize: 13.5, height: 1.4),
+          ),
           _sub('Problem'),
-          Text((d['problem'] ?? 'Not stated').toString(), style: const TextStyle(fontSize: 13)),
+          Text(problem, style: const TextStyle(fontSize: 13)),
           _sub('Solution'),
-          Text((d['solution'] ?? 'Not stated').toString(), style: const TextStyle(fontSize: 13)),
+          Text(solution, style: const TextStyle(fontSize: 13)),
           _sub('Technical effect'),
-          Text((d['technical_effect'] ?? 'Not stated').toString(), style: const TextStyle(fontSize: 13)),
+          Text(effect, style: const TextStyle(fontSize: 13)),
         ],
       ),
     );
   }
 
-  Widget _buildLiteratureCard(BuildContext context, AppController ctrl, StageResult? res) {
+  Widget _overviewFromIntake(IdeaInput idea) {
+    final problem = _firstNonEmpty(idea.problem);
+    final solution = _firstNonEmpty(idea.solution);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _composeOverview(idea, problem, solution),
+          style: const TextStyle(fontSize: 13.5, height: 1.4),
+        ),
+        _sub('Problem'),
+        Text(problem, style: const TextStyle(fontSize: 13)),
+        _sub('Solution'),
+        Text(solution, style: const TextStyle(fontSize: 13)),
+        _sub('Technical effect'),
+        const Text(
+          'Not provided yet. Add a measurable effect or baseline comparison.',
+          style: TextStyle(fontSize: 13),
+        ),
+      ],
+    );
+  }
+
+  String _firstNonEmpty(dynamic first, [dynamic second, dynamic third]) {
+    for (final value in [first, second, third]) {
+      final text = (value ?? '').toString().trim();
+      if (text.isNotEmpty) return text;
+    }
+    return 'Not provided yet.';
+  }
+
+  String _composeOverview(IdeaInput idea, String problem, String solution) {
+    if (problem == 'Not provided yet.' && solution == 'Not provided yet.') {
+      return idea.workingTitle.trim().isEmpty
+          ? 'Add a problem and proposed solution to begin the idea overview.'
+          : 'The current idea is titled “${idea.workingTitle.trim()}”. Add a problem and proposed solution to complete this overview.';
+    }
+    if (problem == 'Not provided yet.') {
+      return 'The proposed solution is: $solution';
+    }
+    if (solution == 'Not provided yet.') {
+      return 'The idea addresses this problem: $problem';
+    }
+    return 'The idea addresses $problem through this proposed solution: $solution';
+  }
+
+  Widget _buildLiteratureCard(
+    BuildContext context,
+    AppController ctrl,
+    StageResult? res,
+  ) {
     if (res == null || res.status != StageStatus.done) {
-      return _sectionCard(context, '2. Literature review', 'Real papers from OpenAlex', _pending('Waiting for Step 2'));
+      return _sectionCard(
+        context,
+        '2. Literature review',
+        'Real papers from OpenAlex',
+        _pending('Waiting for Step 2'),
+      );
     }
     final d = res.data;
     final themes = _safeMapList(d['themes']);
@@ -318,7 +441,10 @@ class _ReportScreenState extends State<ReportScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final t in themes) ...[
-            Text('• ${t['name']}: ${t['summary']}', style: const TextStyle(fontSize: 13)),
+            Text(
+              '• ${t['name']}: ${t['summary']}',
+              style: const TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 4),
           ],
           if (ctrl.retrievedPapers.isNotEmpty) ...[
@@ -341,10 +467,21 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _buildPriorArtCard(BuildContext context, AppController ctrl, StageResult? res) {
-    final links = Guardrails.buildPatentSearchLinks(ctrl.extractKeywordsForPatentLinks());
+  Widget _buildPriorArtCard(
+    BuildContext context,
+    AppController ctrl,
+    StageResult? res,
+  ) {
+    final links = Guardrails.buildPatentSearchLinks(
+      ctrl.extractKeywordsForPatentLinks(),
+    );
     if (res == null || res.status != StageStatus.done) {
-      return _sectionCard(context, '3. Prior-art search plan', 'Search strings & patent databases', _pending('Waiting for Step 3'));
+      return _sectionCard(
+        context,
+        '3. Prior-art search plan',
+        'Search strings & patent databases',
+        _pending('Waiting for Step 3'),
+      );
     }
     final d = res.data;
     final strings = _safeMapList(d['search_strings']);
@@ -362,12 +499,19 @@ class _ReportScreenState extends State<ReportScreen> {
                 Expanded(
                   child: Text(
                     (s['query'] ?? '').toString(),
-                    style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 11.5,
+                    ),
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.copy, size: 17),
-                  onPressed: () => _copy(context, (s['query'] ?? '').toString(), 'search string'),
+                  onPressed: () => _copy(
+                    context,
+                    (s['query'] ?? '').toString(),
+                    'search string',
+                  ),
                 ),
               ],
             ),
@@ -393,11 +537,20 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Widget _buildMarketCard(BuildContext context, StageResult? res) {
     if (res == null || res.status != StageStatus.done) {
-      return _sectionCard(context, '4. Market & demand', 'Qualitative framework (no figures)', _pending('Waiting for Step 4'));
+      return _sectionCard(
+        context,
+        '4. Market & demand',
+        'Qualitative framework (no figures)',
+        _pending('Waiting for Step 4'),
+      );
     }
     final d = res.data;
     final segs = _safeMapList(d['segments']);
+    final alternatives = _safeMapList(d['alternatives']);
+    final demandSignals = _safeMapList(d['demand_signals_to_check']);
     final next = _safeStringList(d['validate_next']);
+    final barriers = _safeStringList(d['adoption_barriers']);
+    final businessModels = _safeStringList(d['business_model_options']);
     return _sectionCard(
       context,
       '4. Market & demand',
@@ -405,14 +558,55 @@ class _ReportScreenState extends State<ReportScreen> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (segs.isEmpty &&
+              alternatives.isEmpty &&
+              demandSignals.isEmpty &&
+              barriers.isEmpty &&
+              businessModels.isEmpty &&
+              next.isEmpty)
+            const Text(
+              'This stage did not return market details. Use the prompts below to validate the opportunity with real users.',
+              style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic),
+            ),
+          if (segs.isNotEmpty) _sub('Potential user groups'),
           for (final s in segs)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
-              child: Text('• ${s['name']}: ${s['need']}', style: const TextStyle(fontSize: 13)),
+              child: Text(
+                '• ${_firstNonEmpty(s['name'], 'User group')}: ${_firstNonEmpty(s['need'], s['why_they_care'])}',
+                style: const TextStyle(fontSize: 13),
+              ),
             ),
+          if (alternatives.isNotEmpty) ...[
+            _sub('Alternatives to compare'),
+            for (final a in alternatives)
+              Text(
+                '• ${_firstNonEmpty(a['type'], 'Alternative')}: ${_firstNonEmpty(a['examples_to_look_up'], a['gap'])}',
+                style: const TextStyle(fontSize: 12.5),
+              ),
+          ],
+          if (demandSignals.isNotEmpty) ...[
+            _sub('Demand signals to check'),
+            for (final s in demandSignals)
+              Text(
+                '• ${_firstNonEmpty(s['signal'])}${(s['where_to_check'] ?? '').toString().trim().isEmpty ? '' : ' — check ${s['where_to_check']}'}',
+                style: const TextStyle(fontSize: 12.5),
+              ),
+          ],
+          if (barriers.isNotEmpty) ...[
+            _sub('Adoption barriers'),
+            for (final item in barriers)
+              Text('• $item', style: const TextStyle(fontSize: 12.5)),
+          ],
+          if (businessModels.isNotEmpty) ...[
+            _sub('Business model options to explore'),
+            for (final item in businessModels)
+              Text('• $item', style: const TextStyle(fontSize: 12.5)),
+          ],
           if (next.isNotEmpty) ...[
             _sub('Ask real people next'),
-            for (final q in next) Text('• $q', style: const TextStyle(fontSize: 12.5)),
+            for (final q in next)
+              Text('• $q', style: const TextStyle(fontSize: 12.5)),
           ],
         ],
       ),
@@ -421,7 +615,12 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Widget _buildSignificanceCard(BuildContext context, StageResult? res) {
     if (res == null || res.status != StageStatus.done) {
-      return _sectionCard(context, '5. Significance & impact', 'Why it may matter & SDGs', _pending('Waiting for Step 5'));
+      return _sectionCard(
+        context,
+        '5. Significance & impact',
+        'Why it may matter & SDGs',
+        _pending('Waiting for Step 5'),
+      );
     }
     final d = res.data;
     final sdgs = _safeMapList(d['sdg']);
@@ -432,20 +631,35 @@ class _ReportScreenState extends State<ReportScreen> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text((d['why_it_matters'] ?? '').toString(), style: const TextStyle(fontSize: 13)),
+          Text(
+            (d['why_it_matters'] ?? '').toString(),
+            style: const TextStyle(fontSize: 13),
+          ),
           if (sdgs.isNotEmpty) ...[
             _sub('UN Sustainable Development Goals'),
             for (final s in sdgs)
-              Text('• SDG ${s['number']}: ${s['goal']} — ${s['link']}', style: const TextStyle(fontSize: 12.5)),
+              Text(
+                '• SDG ${s['number']}: ${s['goal']} — ${s['link']}',
+                style: const TextStyle(fontSize: 12.5),
+              ),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildRisksCard(BuildContext context, IdeaInput idea, StageResult? res) {
+  Widget _buildRisksCard(
+    BuildContext context,
+    IdeaInput idea,
+    StageResult? res,
+  ) {
     if (res == null || res.status != StageStatus.done) {
-      return _sectionCard(context, '6. Risks & Section 3', 'Patents Act, 1970 checklist', _pending('Waiting for Step 6'));
+      return _sectionCard(
+        context,
+        '6. Risks & Section 3',
+        'Patents Act, 1970 checklist',
+        _pending('Waiting for Step 6'),
+      );
     }
     final d = res.data;
     final list = _safeList(d['section3'] ?? d['section_3_checklist']);
@@ -457,44 +671,60 @@ class _ReportScreenState extends State<ReportScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final entry in list.whereType<Map>()) ...[
-            Builder(builder: (_) {
-              final flag = (entry['flag'] ?? entry['status'] ?? 'unclear').toString();
-              final color = switch (flag) {
-                'unlikely' => Colors.green,
-                'possible' => Colors.orange,
-                _ => Colors.blueGrey,
-              };
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 44,
-                      child: Text(
-                        (entry['id'] ?? entry['clause'] ?? '').toString(),
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+            Builder(
+              builder: (_) {
+                final flag = (entry['flag'] ?? entry['status'] ?? 'unclear')
+                    .toString();
+                final color = switch (flag) {
+                  'unlikely' => Colors.green,
+                  'possible' => Colors.orange,
+                  _ => Colors.blueGrey,
+                };
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        child: Text(
+                          (entry['id'] ?? entry['clause'] ?? '').toString(),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                      margin: const EdgeInsets.only(right: 8),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(99),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 1,
+                        ),
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          flag,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: color,
+                          ),
+                        ),
                       ),
-                      child: Text(flag, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
-                    ),
-                    Expanded(
-                      child: Text(
-                        (entry['why'] ?? entry['reason'] ?? '').toString(),
-                        style: const TextStyle(fontSize: 12),
+                      Expanded(
+                        child: Text(
+                          (entry['why'] ?? entry['reason'] ?? '').toString(),
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            }),
+                    ],
+                  ),
+                );
+              },
+            ),
           ],
         ],
       ),
@@ -503,10 +733,16 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Widget _buildReviewCard(BuildContext context, StageResult? res) {
     if (res == null || res.status != StageStatus.done) {
-      return _sectionCard(context, '7. Critical review', 'Checks references & confidence', _pending('Waiting for Step 7'));
+      return _sectionCard(
+        context,
+        '7. Critical review',
+        'Checks references & confidence',
+        _pending('Waiting for Step 7'),
+      );
     }
     final d = res.data;
-    final conf = (d['overall_confidence'] ?? d['confidence'] ?? 'low').toString();
+    final conf = (d['overall_confidence'] ?? d['confidence'] ?? 'low')
+        .toString();
     final missing = _safeList(d['missing_info'] ?? d['missing_information']);
     return _sectionCard(
       context,
@@ -517,15 +753,22 @@ class _ReportScreenState extends State<ReportScreen> {
         children: [
           Row(
             children: [
-              const Text('Confidence: ', style: TextStyle(fontWeight: FontWeight.w700)),
+              const Text(
+                'Confidence: ',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
               Chip(label: Text(conf), visualDensity: VisualDensity.compact),
             ],
           ),
           if ((d['confidence_reason'] ?? '').toString().isNotEmpty)
-            Text(d['confidence_reason'].toString(), style: const TextStyle(fontSize: 13)),
+            Text(
+              d['confidence_reason'].toString(),
+              style: const TextStyle(fontSize: 13),
+            ),
           if (missing.isNotEmpty) ...[
             _sub('Missing before filing'),
-            for (final m in missing) Text('• $m', style: const TextStyle(fontSize: 12.5)),
+            for (final m in missing)
+              Text('• $m', style: const TextStyle(fontSize: 12.5)),
           ],
         ],
       ),
@@ -541,16 +784,32 @@ class _ReportScreenState extends State<ReportScreen> {
     final p = polishRes?.data ?? const <String, dynamic>{};
     final fields = <(String, String)>[
       ('Title', (p['title'] ?? ctrl.idea.workingTitle).toString()),
-      ('Problem statement', (p['problem_statement'] ?? ctrl.idea.problem).toString()),
-      ('Solution summary', (p['solution_summary'] ?? ctrl.idea.solution).toString()),
+      (
+        'Problem statement',
+        (p['problem_statement'] ?? ctrl.idea.problem).toString(),
+      ),
+      (
+        'Solution summary',
+        (p['solution_summary'] ?? ctrl.idea.solution).toString(),
+      ),
       ('Technical effect', (p['technical_effect'] ?? '').toString()),
       ('What may be new (verify)', (p['what_may_be_new'] ?? '').toString()),
-      ('Keywords', (p['keywords'] is List) ? (p['keywords'] as List).join(', ') : ''),
+      (
+        'Keywords',
+        (p['keywords'] is List) ? (p['keywords'] as List).join(', ') : '',
+      ),
       (
         'Prior art known',
-        (p['prior_art_known'] is List) ? (p['prior_art_known'] as List).join('\n') : ''
+        (p['prior_art_known'] is List)
+            ? (p['prior_art_known'] as List).join('\n')
+            : '',
       ),
-      ('Stage & disclosure', (p['stage_and_disclosure'] ?? '${ctrl.idea.stage} • public: ${ctrl.idea.alreadyPublic}').toString()),
+      (
+        'Stage & disclosure',
+        (p['stage_and_disclosure'] ??
+                '${ctrl.idea.stage} • public: ${ctrl.idea.alreadyPublic}')
+            .toString(),
+      ),
     ];
 
     return ListView(
@@ -573,7 +832,10 @@ class _ReportScreenState extends State<ReportScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(f.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          child: Text(
+                            f.$1,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
                         ),
                         IconButton(
                           icon: const Icon(Icons.copy, size: 17),
@@ -581,7 +843,10 @@ class _ReportScreenState extends State<ReportScreen> {
                         ),
                       ],
                     ),
-                    SelectableText(f.$2, style: const TextStyle(fontSize: 13.5, height: 1.4)),
+                    SelectableText(
+                      f.$2,
+                      style: const TextStyle(fontSize: 13.5, height: 1.4),
+                    ),
                   ],
                 ),
               ),
