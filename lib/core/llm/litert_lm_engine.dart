@@ -65,7 +65,7 @@ class LiteRtLmEngine implements LlmEngine {
     ).fromFile(localFilePath).install();
 
     _model = await FlutterEdgeAi.getActiveModel(
-      maxTokens: 2048,
+      maxTokens: 4096,
       preferredBackend: preferredBackend,
     );
 

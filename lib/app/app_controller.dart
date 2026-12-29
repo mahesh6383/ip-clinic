@@ -613,8 +613,8 @@ class AppController extends ChangeNotifier {
       }
 
       // Stages 7 & 8: pass a compact summary of upstream stages so review & polish actually work.
+      final upstream = <String, dynamic>{};
       if (def.id == 'review' || def.id == 'polish') {
-        final upstream = <String, dynamic>{};
         for (final sid in const ['clarify', 'literature', 'priorart', 'market', 'significance', 'risks', 'review']) {
           if (sid == def.id) continue;
           final d = stageResults[sid]?.data;
@@ -624,11 +624,38 @@ class AppController extends ChangeNotifier {
         }
         if (upstream.isNotEmpty) {
           var encoded = jsonEncode(upstream);
-          if (encoded.length > 3500) {
-            encoded = '${encoded.substring(0, 3500)}...';
+          final cap = def.id == 'review' ? 1800 : 2800;
+          if (encoded.length > cap) {
+            encoded = '${encoded.substring(0, cap)}...';
           }
           userData.writeln('\n<pipeline_results>$encoded</pipeline_results>');
         }
+      }
+
+      // Deterministic audit injected into Stage 7 (hybrid orchestration).
+      final overconfident = def.id == 'review'
+          ? Guardrails.scanOverconfidentPhrases(upstream)
+          : const <String>[];
+      final missingFields = <String>[
+        if (idea.followUpAnswers.isEmpty) 'follow-up technical details',
+        if (idea.alreadyPublic != 'no' && idea.disclosureDates.trim().isEmpty) 'disclosure dates',
+        if (idea.applicantAndSupervisor.trim().isEmpty) 'applicant/supervisor',
+        if (retrievedPapers.isEmpty) 'verified literature/prior-art sources',
+      ];
+      final failedStages = stageResults.entries
+          .where((e) => e.value.status == StageStatus.failed && e.key != def.id)
+          .map((e) => e.key)
+          .toList();
+      final verifiedCount = retrievedPapers.where((p) => p.verifiedByCrossref).length;
+
+      if (def.id == 'review') {
+        final audit = {
+          'overconfident_phrases': overconfident,
+          'missing_info': missingFields,
+          'failed_stages': failedStages,
+          'doi_verified': '$verifiedCount/${retrievedPapers.length}',
+        };
+        userData.writeln('\n<audit>${jsonEncode(audit)}</audit>');
       }
 
       final inputText = userData.toString();
@@ -676,11 +703,63 @@ class AppController extends ChangeNotifier {
         isFake: result.metrics.isFake,
       );
     } catch (e) {
-      stageResults[def.id] = StageResult(
-        stageId: def.id,
-        status: StageStatus.failed,
-        error: e.toString(),
-      );
+      // Hybrid fallback: Stages 6 (risks) and 7 (review) still deliver deterministic triage
+      // instead of failing blank when a compact on-device model returns broken JSON.
+      if (def.id == 'risks') {
+        stageResults[def.id] = StageResult(
+          stageId: def.id,
+          status: StageStatus.done,
+          data: Guardrails.buildDeterministicRisksFallback(
+            kind: idea.kind,
+            alreadyPublic: idea.alreadyPublic,
+          ),
+          warnings: [
+            'Model output was incomplete; applied deterministic Section 3 rule triage. Re-run to refine.',
+          ],
+          retried: true,
+        );
+      } else if (def.id == 'review') {
+        final upstreamForScan = <String, dynamic>{};
+        for (final entry in stageResults.entries) {
+          if (entry.key != 'review' && entry.value.data.isNotEmpty) {
+            upstreamForScan[entry.key] = entry.value.data;
+          }
+        }
+        final overconfident = Guardrails.scanOverconfidentPhrases(upstreamForScan);
+        final missingFields = <String>[
+          if (idea.followUpAnswers.isEmpty) 'follow-up technical details',
+          if (idea.alreadyPublic != 'no' && idea.disclosureDates.trim().isEmpty) 'disclosure dates',
+          if (idea.applicantAndSupervisor.trim().isEmpty) 'applicant/supervisor',
+          if (retrievedPapers.isEmpty) 'verified literature/prior-art sources',
+        ];
+        final failedStages = stageResults.entries
+            .where((entry) => entry.value.status == StageStatus.failed && entry.key != 'review')
+            .map((entry) => entry.key)
+            .toList();
+        final verifiedCount = retrievedPapers.where((p) => p.verifiedByCrossref).length;
+
+        stageResults[def.id] = StageResult(
+          stageId: def.id,
+          status: StageStatus.done,
+          data: Guardrails.buildDeterministicReviewFallback(
+            overconfidentPhrases: overconfident,
+            missingInfo: missingFields,
+            failedStages: failedStages,
+            verifiedPaperCount: verifiedCount,
+            totalPaperCount: retrievedPapers.length,
+          ),
+          warnings: [
+            'Model output was incomplete; generated deterministic audit from upstream stages.',
+          ],
+          retried: true,
+        );
+      } else {
+        stageResults[def.id] = StageResult(
+          stageId: def.id,
+          status: StageStatus.failed,
+          error: e.toString(),
+        );
+      }
     }
 
     await _persistStageResults();

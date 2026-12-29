@@ -106,10 +106,10 @@ Schema:
     requiredKeys: ['section3'],
     systemPrompt: '''
 $_kCommonRules
-Task: Check the idea against every listed Section 3 clause of India's Patents Act, 1970: 3(a), 3(b), 3(c), 3(d), 3(e), 3(f), 3(h), 3(i), 3(j), 3(k), 3(m), 3(p).
-Return ALL clauses in the section3 array — do NOT stop after one clause. For each clause set flag to ONLY "unlikely", "possible", or "unclear" with a short one-sentence reason specific to this idea. Then list technical risks, weak points with fixes, ethical/regulatory points, and FTO pointers.
+Task: Identify the 2-4 most relevant Section 3 clauses of India's Patents Act, 1970 for this idea (from: 3(a), 3(b), 3(c), 3(d), 3(e), 3(f), 3(h), 3(i), 3(j), 3(k), 3(m), 3(p)). App code will attach all remaining clauses as "unclear" automatically, so keep your JSON short and complete.
+Set each flag ONLY to "unlikely", "possible", or "unclear" with a short one-sentence reason specific to this idea. Then list 2 technical risks and 2 weak points with fixes.
 Schema:
-{"section3":[{"id":"3(a)","flag":"unlikely|possible|unclear","why":""}],"technical_risks":[{"risk":"","mitigation":""}],"weak_points":[{"point":"","fix":""}],"ethical_regulatory":[""],"freedom_to_operate":[""]}
+{"section3":[{"id":"3(k)","flag":"possible|unlikely|unclear","why":"short reason"}],"technical_risks":[{"risk":"","mitigation":""}],"weak_points":[{"point":"","fix":""}],"ethical_regulatory":[""],"freedom_to_operate":[""]}
 ''',
   ),
   StageDefinition(
@@ -121,7 +121,7 @@ Schema:
     requiredKeys: ['overall_confidence'],
     systemPrompt: '''
 $_kCommonRules
-Task: Act as a sceptical reviewer. Flag unsupported claims, overconfident phrasing, missing info, and assign overall_confidence ("low", "medium", or "high") with a short reason.
+Task: Act as a sceptical reviewer. Using the <audit> summary and upstream results in <user_data>, flag up to 3 concrete issues, state missing info, and assign overall_confidence ("low", "medium", or "high") with one short reason. Keep JSON compact.
 Schema:
 {"issues":[{"stage":"","issue":"","severity":"low|medium|high","fix":""}],"overconfident_phrases":[""],"missing_info":[""],"overall_confidence":"low|medium|high","confidence_reason":""}
 ''',

@@ -62,7 +62,7 @@ class ManuscriptFormatter {
         ..writeln();
     }
 
-    final whatToLookFor = _stringList(priorArt['what_to_look_for']);
+    final whatToLookFor = _stringList(priorArt['look_for'] ?? priorArt['what_to_look_for']);
     if (whatToLookFor.isNotEmpty) {
       buf.writeln('Prior-art points to compare carefully:');
       for (final item in whatToLookFor) {
@@ -106,13 +106,16 @@ class ManuscriptFormatter {
     buf.writeln();
 
     buf.writeln('## 8. Potential Patentability Considerations (Section 3, Patents Act 1970)');
-    final checklist = risks['section_3_checklist'];
+    final checklist = risks['section3'] ?? risks['section_3_checklist'];
     if (checklist is List && checklist.isNotEmpty) {
       for (final entry in checklist.whereType<Map>()) {
-        final status = (entry['status'] ?? 'unclear').toString();
+        final status = (entry['flag'] ?? entry['status'] ?? 'unclear').toString();
+        final clause = (entry['id'] ?? entry['clause'] ?? '').toString();
+        final label = (entry['label'] ?? '').toString();
+        final reason = (entry['why'] ?? entry['reason'] ?? '').toString();
         if (status == 'possible' || status == 'unclear') {
           buf.writeln(
-            '- **${entry['clause']} (${status.toUpperCase()}):** ${entry['label']} — ${entry['reason']}',
+            '- **$clause (${status.toUpperCase()}):** ${label.isNotEmpty ? '$label — ' : ''}$reason',
           );
         }
       }
@@ -133,9 +136,9 @@ class ManuscriptFormatter {
       ..writeln()
       ..writeln('## 10. Items to Complete Before Filing')
       ..writeln(
-        _stringList(polish['before_filing_checklist']).isEmpty
+        _stringList(polish['fill_before_filing'] ?? polish['before_filing_checklist']).isEmpty
             ? '- Confirm prior-art search, baseline test evidence, disclosure timeline, and contributor ownership with a registered patent agent.'
-            : _stringList(polish['before_filing_checklist']).map((e) => '- $e').join('\n'),
+            : _stringList(polish['fill_before_filing'] ?? polish['before_filing_checklist']).map((e) => '- $e').join('\n'),
       )
       ..writeln()
       ..writeln('---')
@@ -155,6 +158,9 @@ class ManuscriptFormatter {
   static List<String> _stringList(dynamic raw) {
     if (raw is List) {
       return raw.map((e) => e.toString().trim()).where((s) => s.isNotEmpty).toList();
+    }
+    if (raw is String && raw.trim().isNotEmpty) {
+      return [raw.trim()];
     }
     return const [];
   }

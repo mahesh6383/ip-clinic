@@ -111,6 +111,7 @@ class _ReportScreenState extends State<ReportScreen> {
                         style: TextStyle(fontSize: 12),
                       ),
                     ),
+                    _buildReadinessCard(context, ctrl),
                     _buildOverviewCard(context, R['clarify']),
                     _buildLiteratureCard(context, ctrl, R['literature']),
                     _buildPriorArtCard(context, ctrl, R['priorart']),
@@ -195,6 +196,89 @@ class _ReportScreenState extends State<ReportScreen> {
         child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
       );
 
+  List<dynamic> _safeList(dynamic v) => v is List ? v : const [];
+
+  List<Map> _safeMapList(dynamic v) =>
+      v is List ? v.whereType<Map>().toList() : const [];
+
+  List<String> _safeStringList(dynamic v) {
+    if (v is List) {
+      return v.map((e) => e.toString().trim()).where((s) => s.isNotEmpty).toList();
+    }
+    if (v is String && v.trim().isNotEmpty) return [v.trim()];
+    return const [];
+  }
+
+  Widget _buildReadinessCard(BuildContext context, AppController ctrl) {
+    final R = ctrl.stageResults;
+    final readiness = Guardrails.computeFilingReadiness(
+      hasTitle: ctrl.idea.workingTitle.trim().isNotEmpty,
+      hasProblem: ctrl.idea.problem.trim().isNotEmpty,
+      hasSolution: ctrl.idea.solution.trim().isNotEmpty,
+      hasFollowUps: ctrl.idea.followUpAnswers.isNotEmpty,
+      alreadyPublic: ctrl.idea.alreadyPublic,
+      hasDisclosureDates: ctrl.idea.disclosureDates.trim().isNotEmpty,
+      hasApplicantInfo: ctrl.idea.applicantAndSupervisor.trim().isNotEmpty,
+      hasLiterature: ctrl.retrievedPapers.isNotEmpty || ctrl.idea.knownCloseWork.trim().isNotEmpty,
+      hasCompletedRisks: R['risks']?.status == StageStatus.done,
+      hasCompletedPolish: R['polish']?.status == StageStatus.done,
+    );
+    final cs = Theme.of(context).colorScheme;
+    final color = readiness.score >= 80
+        ? Colors.green
+        : (readiness.score >= 55 ? Colors.orange : cs.primary);
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: cs.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Filing readiness: ${readiness.score}/100',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    readiness.band,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: readiness.score / 100.0,
+                minHeight: 7,
+                color: color,
+              ),
+            ),
+            if (readiness.gaps.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              for (final g in readiness.gaps.take(3))
+                Text('• $g', style: const TextStyle(fontSize: 12)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildOverviewCard(BuildContext context, StageResult? res) {
     if (res == null || res.status != StageStatus.done) {
       return _sectionCard(context, '1. Overview', 'Your idea, restated clearly', _pending('Waiting for Step 1'));
@@ -225,7 +309,7 @@ class _ReportScreenState extends State<ReportScreen> {
       return _sectionCard(context, '2. Literature review', 'Real papers from OpenAlex', _pending('Waiting for Step 2'));
     }
     final d = res.data;
-    final themes = (d['themes'] as List? ?? const []).whereType<Map>();
+    final themes = _safeMapList(d['themes']);
     return _sectionCard(
       context,
       '2. Literature review',
@@ -263,7 +347,7 @@ class _ReportScreenState extends State<ReportScreen> {
       return _sectionCard(context, '3. Prior-art search plan', 'Search strings & patent databases', _pending('Waiting for Step 3'));
     }
     final d = res.data;
-    final strings = (d['search_strings'] as List? ?? const []).whereType<Map>();
+    final strings = _safeMapList(d['search_strings']);
     return _sectionCard(
       context,
       '3. Prior-art search plan',
@@ -312,8 +396,8 @@ class _ReportScreenState extends State<ReportScreen> {
       return _sectionCard(context, '4. Market & demand', 'Qualitative framework (no figures)', _pending('Waiting for Step 4'));
     }
     final d = res.data;
-    final segs = (d['segments'] as List? ?? const []).whereType<Map>();
-    final next = (d['validate_next'] as List? ?? const []).map((e) => e.toString());
+    final segs = _safeMapList(d['segments']);
+    final next = _safeStringList(d['validate_next']);
     return _sectionCard(
       context,
       '4. Market & demand',
@@ -340,7 +424,7 @@ class _ReportScreenState extends State<ReportScreen> {
       return _sectionCard(context, '5. Significance & impact', 'Why it may matter & SDGs', _pending('Waiting for Step 5'));
     }
     final d = res.data;
-    final sdgs = (d['sdg'] as List? ?? const []).whereType<Map>();
+    final sdgs = _safeMapList(d['sdg']);
     return _sectionCard(
       context,
       '5. Significance & impact',
@@ -364,7 +448,7 @@ class _ReportScreenState extends State<ReportScreen> {
       return _sectionCard(context, '6. Risks & Section 3', 'Patents Act, 1970 checklist', _pending('Waiting for Step 6'));
     }
     final d = res.data;
-    final list = (d['section3'] ?? d['section_3_checklist'] ?? const []) as List;
+    final list = _safeList(d['section3'] ?? d['section_3_checklist']);
     return _sectionCard(
       context,
       '6. Risks & Section 3 checklist',
@@ -423,7 +507,7 @@ class _ReportScreenState extends State<ReportScreen> {
     }
     final d = res.data;
     final conf = (d['overall_confidence'] ?? d['confidence'] ?? 'low').toString();
-    final missing = (d['missing_info'] ?? d['missing_information'] ?? const []) as List;
+    final missing = _safeList(d['missing_info'] ?? d['missing_information']);
     return _sectionCard(
       context,
       '7. Critical review',

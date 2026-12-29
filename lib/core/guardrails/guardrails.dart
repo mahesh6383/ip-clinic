@@ -76,9 +76,52 @@ class Guardrails {
     final firstBrace = candidate.indexOf('{');
     final lastBrace = candidate.lastIndexOf('}');
     if (firstBrace != -1 && lastBrace > firstBrace) {
-      return _tryDecodeObject(candidate.substring(firstBrace, lastBrace + 1));
+      final sliced = _tryDecodeObject(candidate.substring(firstBrace, lastBrace + 1));
+      if (sliced != null) return sliced;
+    }
+
+    // Hybrid repair for truncated JSON from small on-device models (e.g. Qwen3 0.6B).
+    if (firstBrace != -1) {
+      return _tryRepairTruncatedJson(candidate.substring(firstBrace));
     }
     return null;
+  }
+
+  static Map<String, dynamic>? _tryRepairTruncatedJson(String raw) {
+    // Strip trailing incomplete key/value comma and close open quotes/brackets/braces.
+    var s = raw.trimRight();
+    final stack = <String>[];
+    var inString = false;
+    var escaped = false;
+    for (var i = 0; i < s.length; i++) {
+      final ch = s[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch == r'\' && inString) {
+        escaped = true;
+        continue;
+      }
+      if (ch == '"') {
+        inString = !inString;
+        continue;
+      }
+      if (inString) continue;
+      if (ch == '{') {
+        stack.add('}');
+      } else if (ch == '[') {
+        stack.add(']');
+      } else if ((ch == '}' || ch == ']') && stack.isNotEmpty && stack.last == ch) {
+        stack.removeLast();
+      }
+    }
+    if (inString) s += '"';
+    s = s.replaceAll(RegExp(r',\s*$'), '');
+    // If truncated right after a colon or dangling key quote, close cleanly.
+    if (RegExp(r':\s*$').hasMatch(s)) s += '""';
+    final repaired = s + stack.reversed.join();
+    return _tryDecodeObject(repaired);
   }
 
   static Map<String, dynamic>? _tryDecodeObject(String text) {
@@ -344,5 +387,204 @@ class Guardrails {
       'Indian Patent Search':
           'https://iprsearch.ipindia.gov.in/PublicSearch/PublicationSearch/Index',
     };
+  }
+
+  static final RegExp _overconfidentPattern = RegExp(
+    r'\b(100%\s+novel|definitely\s+patentable|guaranteed\s+patent|is\s+patentable|is\s+novel|first\s+of\s+its\s+kind|no\s+prior\s+art\s+exists|completely\s+unique|non-infringing)\b',
+    caseSensitive: false,
+  );
+
+  /// Deterministic scan for overconfident legal/novelty wording across upstream outputs.
+  static List<String> scanOverconfidentPhrases(Map<String, dynamic> upstream) {
+    final found = <String>{};
+    void visit(dynamic node) {
+      if (node is String) {
+        for (final m in _overconfidentPattern.allMatches(node)) {
+          found.add(m.group(0)!);
+        }
+      } else if (node is List) {
+        for (final item in node) {
+          visit(item);
+        }
+      } else if (node is Map) {
+        for (final val in node.values) {
+          visit(val);
+        }
+      }
+    }
+
+    visit(upstream);
+    return found.toList();
+  }
+
+  /// Deterministic fallback Section 3 checklist when a small on-device model fails
+  /// to emit valid JSON on Stage 6 (`risks`).
+  static Map<String, dynamic> buildDeterministicRisksFallback({
+    required String kind,
+    required String alreadyPublic,
+  }) {
+    final section3 = <Map<String, dynamic>>[];
+    for (final item in kSection3Clauses) {
+      var flag = 'unclear';
+      var why = 'Needs manual review against India\'s Patents Act, 1970 with an IP expert.';
+      if (kind == 'software_ai' && item.clause == '3(k)') {
+        flag = 'possible';
+        why = 'Software/AI ideas may face Section 3(k) scrutiny; highlight concrete technical effect on hardware or system performance.';
+      } else if (kind == 'bio_chem_materials' &&
+          (item.clause == '3(d)' || item.clause == '3(e)' || item.clause == '3(j)' || item.clause == '3(p)')) {
+        flag = 'possible';
+        why = 'Bio/chemistry/materials ideas should check efficacy data, synergy, biological source, and traditional knowledge overlap.';
+      } else if (kind == 'device' && item.clause == '3(f)') {
+        flag = 'possible';
+        why = 'Check whether components interact in a new way rather than merely working independently.';
+      }
+      section3.add({
+        'id': item.clause,
+        'clause': item.clause,
+        'label': item.label,
+        'flag': flag,
+        'status': flag,
+        'why': why,
+        'reason': why,
+      });
+    }
+
+    final ethics = <String>[
+      if (alreadyPublic != 'no')
+        'Public disclosure risk noted (status: $alreadyPublic). Document exact dates before sharing further.',
+      'Confirm safety, ethics, or regulatory approvals applicable to your domain.',
+    ];
+
+    return {
+      'section3': section3,
+      'technical_risks': [
+        {
+          'risk': 'Baseline performance evidence not yet verified locally.',
+          'mitigation': 'Document test setup, conditions, and comparison against an existing method.',
+        },
+      ],
+      'weak_points': [
+        {
+          'point': 'On-device model could not emit complete JSON for this stage; deterministic rule triage was applied.',
+          'fix': 'Re-run Stage 6 after adding more technical detail, or review flagged clauses with an IP mentor.',
+        },
+      ],
+      'ethical_regulatory': ethics,
+      'freedom_to_operate': [
+        'Check existing granted patents and commercial products in the same technical class before launch.',
+      ],
+      'disclaimer': kMandatoryDisclaimer,
+    };
+  }
+
+  /// Deterministic fallback Stage 7 (`review`) audit computed in pure Dart.
+  static Map<String, dynamic> buildDeterministicReviewFallback({
+    required List<String> overconfidentPhrases,
+    required List<String> missingInfo,
+    required List<String> failedStages,
+    required int verifiedPaperCount,
+    required int totalPaperCount,
+  }) {
+    final issues = <Map<String, String>>[];
+    if (failedStages.isNotEmpty) {
+      issues.add({
+        'stage': failedStages.join(', '),
+        'issue': 'Some pipeline stages needed deterministic fallback because model output was incomplete.',
+        'severity': 'medium',
+        'fix': 'Tap retry on those stages or add shorter, more specific technical answers.',
+      });
+    }
+    if (overconfidentPhrases.isNotEmpty) {
+      issues.add({
+        'stage': 'report',
+        'issue': 'Overconfident phrasing detected: ${overconfidentPhrases.take(4).join(', ')}.',
+        'severity': 'high',
+        'fix': 'Replace with hedged wording ("may", "could", "worth checking").',
+      });
+    }
+    if (totalPaperCount > 0 && verifiedPaperCount < totalPaperCount) {
+      issues.add({
+        'stage': 'literature',
+        'issue': '${totalPaperCount - verifiedPaperCount} of $totalPaperCount paper(s) are not yet Crossref DOI-verified.',
+        'severity': 'low',
+        'fix': 'Enable Search mode to verify DOIs before citing in a formal intake.',
+      });
+    }
+
+    final confidence = missingInfo.length >= 3 || failedStages.length >= 2
+        ? 'low'
+        : (missingInfo.isEmpty && failedStages.isEmpty && verifiedPaperCount > 0
+            ? 'medium'
+            : 'low');
+
+    return {
+      'issues': issues,
+      'overconfident_phrases': overconfidentPhrases,
+      'missing_info': missingInfo,
+      'overall_confidence': confidence,
+      'confidence_reason':
+          'Computed deterministically from intake completeness, DOI verification ($verifiedPaperCount/$totalPaperCount), and stage health.',
+      'disclaimer': kMandatoryDisclaimer,
+    };
+  }
+
+  /// Deterministic IP Filing-Readiness Score (0–100) for students and IP clinics.
+  static ({int score, String band, List<String> gaps}) computeFilingReadiness({
+    required bool hasTitle,
+    required bool hasProblem,
+    required bool hasSolution,
+    required bool hasFollowUps,
+    required String alreadyPublic,
+    required bool hasDisclosureDates,
+    required bool hasApplicantInfo,
+    required bool hasLiterature,
+    required bool hasCompletedRisks,
+    required bool hasCompletedPolish,
+  }) {
+    var score = 0;
+    final gaps = <String>[];
+
+    if (hasTitle && hasProblem && hasSolution) {
+      score += 25;
+    } else {
+      gaps.add('Complete title, problem, and solution.');
+    }
+    if (hasFollowUps) {
+      score += 15;
+    } else {
+      gaps.add('Answer the targeted follow-up questions.');
+    }
+    if (hasLiterature) {
+      score += 15;
+    } else {
+      gaps.add('Attach at least one real OpenAlex/known prior-art source.');
+    }
+    if (hasCompletedRisks) {
+      score += 15;
+    } else {
+      gaps.add('Review the Section 3 risk checklist.');
+    }
+    if (hasCompletedPolish) {
+      score += 15;
+    } else {
+      gaps.add('Complete the polished intake sheet.');
+    }
+    if (alreadyPublic == 'no' || hasDisclosureDates) {
+      score += 10;
+    } else {
+      gaps.add('Record exact dates for any public disclosure.');
+    }
+    if (hasApplicantInfo) {
+      score += 5;
+    } else {
+      gaps.add('Add applicant/supervisor & co-inventor details.');
+    }
+
+    final band = score >= 80
+        ? 'Ready for IP mentor review'
+        : score >= 55
+            ? 'Good draft — close key gaps'
+            : 'Early stage — build details';
+    return (score: score, band: band, gaps: gaps);
   }
 }

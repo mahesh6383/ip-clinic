@@ -13,6 +13,14 @@
 - `material_ui`: Flutter 3.50's Material 3 UI library.
 
 ## Done
+- **Hybrid Android Qwen3 orchestration + Report crash fix:**
+  - Fixed release-mode grey screen crash on the Report tab (`lib/features/report/report_screen.dart`): replaced all unsafe `as List` casts on model JSON with safe coercion helpers (`_safeList`, `_safeMapList`, `_safeStringList`).
+  - Aligned `ManuscriptFormatter` keys (`look_for`, `fill_before_filing`, `section3`, `flag`, `why`) with `stage_definitions.dart`.
+  - Bumped `LiteRtLmEngine` `maxTokens` from `2048` → `4096`.
+  - Added truncated-JSON repair in `Guardrails.extractJsonObject`.
+  - Made Stages 6 (`risks`) and 7 (`review`) lean & hybrid: Qwen3 returns only the 2–4 relevant Section 3 clauses (Dart merges all 12 canonical clauses defaulting others to `"unclear"`); Dart injects a deterministic `<audit>` (regex overconfident-phrase scan, missing fields, DOI verification ratio, failed stages); added deterministic fallbacks so Stages 6 & 7 never fail blank.
+  - Added deterministic **IP Filing-Readiness Score (0–100)** card on the Report Brief tab (`Guardrails.computeFilingReadiness`).
+  - Added 4 unit tests in `test/core/guardrails_test.dart` covering JSON repair, overconfidence scan, deterministic Section 3 fallback, and readiness score.
 - **ML Stages 6–7 verified & Stage 8 decision (`ml/VERIFICATION_RESULT.md`):**
   - Exported custom LoRA `model.litertlm` (`327.8 MiB`, `dynamic_wi4b32_afp32`, `cache_length=4096`) loaded in `11.0s` on CPU via `litert_lm.Engine`.
   - Discovered `litert_lm` `/no_think` quirk: actual JSON can appear in `resp.channels['thought']` while `resp.contents[0].text` is empty.

@@ -108,4 +108,47 @@ void main() {
     expect(links.keys, containsAll(['Google Patents', 'The Lens', 'Espacenet', 'Indian Patent Search']));
     expect(links['Google Patents'], contains('patents.google.com'));
   });
+
+  test('extractJsonObject repairs truncated JSON from compact models', () {
+    const truncated = '{"section3":[{"id":"3(k)","flag":"possible","why":"Software logic';
+    final parsed = Guardrails.extractJsonObject(truncated);
+    expect(parsed, isNotNull);
+    expect((parsed!['section3'] as List).first['id'], '3(k)');
+  });
+
+  test('scanOverconfidentPhrases detects prohibited novelty claims', () {
+    final hits = Guardrails.scanOverconfidentPhrases({
+      'summary': 'This invention is definitely patentable and 100% novel.',
+    });
+    expect(hits.length, greaterThanOrEqualTo(2));
+  });
+
+  test('buildDeterministicRisksFallback populates all 12 Section 3 clauses', () {
+    final fallback = Guardrails.buildDeterministicRisksFallback(
+      kind: 'software_ai',
+      alreadyPublic: 'partly',
+    );
+    final list = fallback['section3'] as List;
+    expect(list.length, kSection3Clauses.length);
+    expect(list.firstWhere((e) => e['id'] == '3(k)')['flag'], 'possible');
+    expect((fallback['ethical_regulatory'] as List).join(' '), contains('Public disclosure risk'));
+  });
+
+  test('computeFilingReadiness returns score and actionable gaps', () {
+    final r = Guardrails.computeFilingReadiness(
+      hasTitle: true,
+      hasProblem: true,
+      hasSolution: true,
+      hasFollowUps: false,
+      alreadyPublic: 'no',
+      hasDisclosureDates: false,
+      hasApplicantInfo: false,
+      hasLiterature: true,
+      hasCompletedRisks: true,
+      hasCompletedPolish: true,
+    );
+    expect(r.score, 80);
+    expect(r.band, contains('Ready'));
+    expect(r.gaps, isNotEmpty);
+  });
 }
