@@ -9,9 +9,10 @@
 - Report overview now falls back to idea intake values and makes missing technical effects explicit. Market view now renders every existing model output field, with a clear empty result state.
 - Pipeline timeline now displays per-stage wall time and whether the stage retried.
 - Search mode now has a Crossref scholarly metadata adapter alongside OpenAlex. Search sends only the exact reviewed keyword string to both providers, deduplicates DOI/title matches, and stores provider provenance on each record. The pipeline no longer silently starts keyword or DOI requests; explicit search and DOI review dialogs are required.
+- Following the phone result with the 328 MiB INT4 model, the app now offers the stock Qwen3 0.6B `.litertlm` (~614 MiB) as its only model choice. No new model file was downloaded; its speed and quality still require a real-phone run.
 - `flutter analyze`: passed. `git diff --check`: passed. `flutter test` stopped before running tests because disk space ran out compiling a macOS `objective_c` hook.
 - User-requested cleanup removed regenerable `build/`, `.dart_tool/`, Flutter plugin metadata, the temporary APK copy created during inspection, and the 91 package versions pinned by this app's lockfile (about 143 MiB) from the shared Dart cache. Unrelated Flutter/tooling and other package cache entries were preserved. Disk reported about 2.0 GiB available after cleanup.
-- Current increment is being validated by GitHub Actions after the prior report update was pushed. Local dependency cache remains cleared so CI can perform `pub get`, analysis, tests, and Android build remotely.
+- GitHub Actions run 9 passed dependency resolution, the EgressGate boundary check, and analysis; its DOI path-encoding test exposed an egress validation bug. Decoding the path before comparison fixed it. Local `flutter analyze` passes and `flutter test` passes **20/20**. The correction and full-Qwen-only catalog will be checked by the next push. `flutter pub get` restored the pinned local dependencies for this verification.
 
 ## Dependencies added
 - `flutter_edge_ai` (`2.9.6`) + `flutter_edge_ai_litertlm` (`1.25.2`): Dart/FFI LiteRT-LM bindings (strictly `.fromFile()`, never `.fromNetwork()`).

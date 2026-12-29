@@ -81,7 +81,10 @@ void main() {
       rawOverride: (_, callCount) =>
           callCount == 1 ? 'not json at all' : '{"restatement":"ok"}',
     );
-    await engine.loadModel(spec: ModelCatalog.gemma4E2b, localFilePath: 'fake');
+    await engine.loadModel(
+      spec: ModelCatalog.qwen306bFull,
+      localFilePath: 'fake',
+    );
     final result = await Guardrails.runValidatedStage(
       engine: engine,
       request: const LlmRequest(
@@ -97,20 +100,35 @@ void main() {
   });
 
   test('chunkDocument splits long input cleanly', () {
-    final longText = List.generate(40, (i) => 'Line $i: some technical note.').join('\n');
+    final longText = List.generate(
+      40,
+      (i) => 'Line $i: some technical note.',
+    ).join('\n');
     final chunks = Guardrails.chunkDocument(longText, maxChunkChars: 300);
     expect(chunks.length, greaterThan(2));
     expect(chunks.every((c) => c.length <= 320), isTrue);
   });
 
   test('buildPatentSearchLinks creates deterministic URLs', () {
-    final links = Guardrails.buildPatentSearchLinks(['solar', 'grain moisture']);
-    expect(links.keys, containsAll(['Google Patents', 'The Lens', 'Espacenet', 'Indian Patent Search']));
+    final links = Guardrails.buildPatentSearchLinks([
+      'solar',
+      'grain moisture',
+    ]);
+    expect(
+      links.keys,
+      containsAll([
+        'Google Patents',
+        'The Lens',
+        'Espacenet',
+        'Indian Patent Search',
+      ]),
+    );
     expect(links['Google Patents'], contains('patents.google.com'));
   });
 
   test('extractJsonObject repairs truncated JSON from compact models', () {
-    const truncated = '{"section3":[{"id":"3(k)","flag":"possible","why":"Software logic';
+    const truncated =
+        '{"section3":[{"id":"3(k)","flag":"possible","why":"Software logic';
     final parsed = Guardrails.extractJsonObject(truncated);
     expect(parsed, isNotNull);
     expect((parsed!['section3'] as List).first['id'], '3(k)');
@@ -123,16 +141,22 @@ void main() {
     expect(hits.length, greaterThanOrEqualTo(2));
   });
 
-  test('buildDeterministicRisksFallback populates all 12 Section 3 clauses', () {
-    final fallback = Guardrails.buildDeterministicRisksFallback(
-      kind: 'software_ai',
-      alreadyPublic: 'partly',
-    );
-    final list = fallback['section3'] as List;
-    expect(list.length, kSection3Clauses.length);
-    expect(list.firstWhere((e) => e['id'] == '3(k)')['flag'], 'possible');
-    expect((fallback['ethical_regulatory'] as List).join(' '), contains('Public disclosure risk'));
-  });
+  test(
+    'buildDeterministicRisksFallback populates all 12 Section 3 clauses',
+    () {
+      final fallback = Guardrails.buildDeterministicRisksFallback(
+        kind: 'software_ai',
+        alreadyPublic: 'partly',
+      );
+      final list = fallback['section3'] as List;
+      expect(list.length, kSection3Clauses.length);
+      expect(list.firstWhere((e) => e['id'] == '3(k)')['flag'], 'possible');
+      expect(
+        (fallback['ethical_regulatory'] as List).join(' '),
+        contains('Public disclosure risk'),
+      );
+    },
+  );
 
   test('computeFilingReadiness returns score and actionable gaps', () {
     final r = Guardrails.computeFilingReadiness(

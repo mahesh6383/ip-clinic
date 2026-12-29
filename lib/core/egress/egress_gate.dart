@@ -352,7 +352,7 @@ class EgressGate {
           }
           final uriDoi = request.uri.pathSegments.isEmpty
               ? ''
-              : request.uri.pathSegments.last;
+              : Uri.decodeComponent(request.uri.pathSegments.last);
           if (request.body != null ||
               request.uri.queryParameters.isNotEmpty ||
               uriDoi.toLowerCase() !=

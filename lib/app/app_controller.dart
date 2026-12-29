@@ -110,7 +110,7 @@ class AppController extends ChangeNotifier {
   LlmEngine _llmEngine;
 
   LlmEngine get llmEngine => _llmEngine;
-  ModelSpec selectedModelSpec = ModelCatalog.qwen306bInt4Light;
+  ModelSpec selectedModelSpec = ModelCatalog.qwen306bFull;
   LlmBackend selectedBackend = LlmBackend.auto;
   String modelLoadStatus =
       'Preview mode active — download a local model for real on-device AI.';
