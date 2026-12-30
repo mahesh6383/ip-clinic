@@ -1,0 +1,30 @@
+{
+  "name": "IP Clinic Flutter Android",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "features": {
+    "ghcr.io/nordcominc/devcontainer-features/android-sdk:2": {
+      "platform": "36",
+      "build_tools": "36.0.0"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Dart-Code.dart-code",
+        "Dart-Code.flutter"
+      ]
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "remoteEnv": {
+    "ANDROID_HOME": "/usr/local/lib/android",
+    "ANDROID_SDK_ROOT": "/usr/local/lib/android",
+    "FLUTTER_SUPPRESS_ANALYTICS": "true"
+  },
+  "hostRequirements": {
+    "cpus": 2
+  }
+}
