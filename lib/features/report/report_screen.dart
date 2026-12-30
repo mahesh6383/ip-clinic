@@ -134,7 +134,7 @@ class _ReportScreenState extends State<ReportScreen> {
           Expanded(
             child: TabBarView(
               children: [
-                // Tab 1: Live human-readable 8-section Brief
+                // Steps 1–7 follow the earlier stage-by-stage Brief flow.
                 ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                   children: [
@@ -148,30 +148,6 @@ class _ReportScreenState extends State<ReportScreen> {
                       child: const Text(
                         'Research support, not legal advice. Nothing here says your idea is new, patentable or free to use. Verify every source with an IP expert.',
                         style: TextStyle(fontSize: 12),
-                      ),
-                    ),
-                    _buildChecklistCard(context, ctrl),
-                    Card(
-                      elevation: 0,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: cs.outlineVariant),
-                      ),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: cs.primaryContainer,
-                          child: Icon(Icons.compare_arrows, color: cs.primary),
-                        ),
-                        title: const Text(
-                          'Compare idea features',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        subtitle: const Text(
-                          'Check selected source text and confirm evidence.',
-                        ),
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                        onTap: widget.onOpenComparison,
                       ),
                     ),
                     _buildOverviewCard(
@@ -189,7 +165,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   ],
                 ),
 
-                // Tab 2: Polished Intake Sheet with per-field Copy buttons
+                // Step 8 and file completeness are grouped in the Intake tab.
                 _buildPolishedIntakeTab(context, ctrl, R['polish'], cs),
 
                 // Tab 3: Live First-Draft IP Manuscript
@@ -676,7 +652,14 @@ class _ReportScreenState extends State<ReportScreen> {
         context,
         '3. Prior-art search plan',
         'Search strings & patent databases',
-        _pending('Waiting for Step 3'),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _pending('Waiting for Step 3'),
+            const SizedBox(height: 6),
+            _comparisonAction(),
+          ],
+        ),
       );
     }
     final d = res.data;
@@ -726,10 +709,21 @@ class _ReportScreenState extends State<ReportScreen> {
                 )
                 .toList(),
           ),
+          const SizedBox(height: 7),
+          _comparisonAction(),
         ],
       ),
     );
   }
+
+  Widget _comparisonAction() => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      onPressed: widget.onOpenComparison,
+      icon: const Icon(Icons.compare_arrows, size: 18),
+      label: const Text('Compare idea features with source text'),
+    ),
+  );
 
   Widget _buildMarketCard(BuildContext context, StageResult? res) {
     if (res == null || res.status != StageStatus.done) {
@@ -1018,6 +1012,7 @@ class _ReportScreenState extends State<ReportScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
+        _buildChecklistCard(context, ctrl),
         for (final f in fields)
           if (f.$2.trim().isNotEmpty)
             Card(
