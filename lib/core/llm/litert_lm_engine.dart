@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/services.dart';
 
 import 'package:flutter_edge_ai/flutter_edge_ai.dart' hide ModelSpec;
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart'
@@ -13,6 +14,7 @@ import 'model_manifest.dart';
 /// Never invokes `.fromNetwork()` or `.fromHuggingFace()`, ensuring all
 /// downloads remain strictly behind `EgressGate`.
 class LiteRtLmEngine implements LlmEngine {
+  static const MethodChannel _metricsChannel = MethodChannel('app.ipclinic/runtime_metrics');
   static bool _pluginInitialized = false;
 
   InferenceModel? _model;
@@ -77,7 +79,7 @@ class LiteRtLmEngine implements LlmEngine {
   }
 
   @override
-  Future<LlmResponse> generate(LlmRequest request) async {
+  Future<LlmResponse> generate(LlmRequest request, {void Function(String chunk)? onChunk}) async {
     final model = _model;
     if (model == null) {
       throw StateError('No model loaded. Load a local .litertlm file first.');
@@ -90,6 +92,7 @@ class LiteRtLmEngine implements LlmEngine {
     );
 
     final sw = Stopwatch()..start();
+    final before = await _resourceSnapshot();
     try {
       final isQwen = (_activeModel?.id ?? '').toLowerCase().contains('qwen');
       final noThinkPrefix = isQwen ? '/no_think\n' : '';
@@ -111,9 +114,11 @@ ${request.userDataPrompt}
       await for (final chunk in session.getResponseAsync()) {
         ttft ??= sw.elapsed;
         buffer.write(chunk);
+        onChunk?.call(chunk);
       }
 
       sw.stop();
+      final after = await _resourceSnapshot();
       final rawWithThink = buffer.toString();
       // Strip any residual Qwen3 <think>...</think> reasoning block before JSON parsing.
       final raw = rawWithThink
@@ -134,11 +139,26 @@ ${request.userDataPrompt}
           outputChars: raw.length,
           estimatedTokens: estTokens,
           tokensPerSecond: tps,
-          backendUsed: _backend.name,
+          backendUsed: 'requested ${_backend.name}; runtime backend not reported',
+          cpuTimeMs: before?['cpuTimeMs'] != null && after?['cpuTimeMs'] != null
+              ? (after!['cpuTimeMs']! - before!['cpuTimeMs']!).toInt()
+              : null,
+          pssBeforeKb: before?['pssKb']?.toInt(),
+          pssAfterKb: after?['pssKb']?.toInt(),
         ),
       );
     } finally {
       await session.close();
+    }
+  }
+
+  Future<Map<String, int>?> _resourceSnapshot() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final raw = await _metricsChannel.invokeMapMethod<String, int>('snapshot');
+      return raw;
+    } catch (_) {
+      return null;
     }
   }
 

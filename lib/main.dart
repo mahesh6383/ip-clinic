@@ -7,14 +7,14 @@ import 'features/academy/academy_screen.dart';
 import 'features/comparison/feature_comparison_screen.dart';
 import 'features/intake/intake_screen.dart';
 import 'features/onboarding/model_setup_panel.dart';
-import 'features/pipeline/pipeline_screen.dart';
 import 'features/report/report_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/triage/protection_triage_screen.dart';
+import 'features/quick_check/quick_check_screen.dart';
 
-const Color kBrandViolet = Color(0xFF6B52E6);
-const Color kBrandIndigo = Color(0xFF2D49D6);
-const Color kBrandNavy = Color(0xFF0D1847);
+const Color kBrandViolet = Color(0xFF315BD6);
+const Color kBrandIndigo = Color(0xFF315BD6);
+const Color kBrandNavy = Color(0xFF182233);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,16 +42,17 @@ class IpClinicApp extends StatelessWidget {
           title: 'IP Clinic',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF5848B9),
-              primary: const Color(0xFF5848B9),
-              secondary: const Color(0xFF287A72),
-              tertiary: const Color(0xFFD79A4E),
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF315BD6),
+              onPrimary: Colors.white,
+              secondary: Color(0xFF315BD6),
+              surface: Color(0xFFFCFAF5),
+              onSurface: Color(0xFF182233),
             ),
-            scaffoldBackgroundColor: const Color(0xFFF5F5F9),
+            scaffoldBackgroundColor: const Color(0xFFF5F3ED),
             inputDecorationTheme: InputDecorationTheme(
               filled: true,
-              fillColor: Colors.white,
+              fillColor: const Color(0xFFFCFAF5),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
                 vertical: 14,
@@ -67,22 +68,29 @@ class IpClinicApp extends StatelessWidget {
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: const BorderSide(
-                  color: Color(0xFF5848B9),
+                  color: Color(0xFF315BD6),
                   width: 1.5,
                 ),
               ),
             ),
+            filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(0, 52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
+            visualDensity: VisualDensity.standard,
             useMaterial3: true,
           ),
           darkTheme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: kBrandViolet,
-              primary: const Color(0xFF9F8CFF),
-              secondary: const Color(0xFF7B93FF),
-              brightness: Brightness.dark,
+            colorScheme: const ColorScheme.dark(
+              primary: Color(0xFF9CB4FF),
+              onPrimary: Color(0xFF101B31),
+              secondary: Color(0xFF9CB4FF),
+              surface: Color(0xFF182233),
+              onSurface: Color(0xFFF1F2F5),
             ),
+            scaffoldBackgroundColor: const Color(0xFF101721),
+            filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(0, 52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
+            visualDensity: VisualDensity.standard,
             useMaterial3: true,
           ),
+          themeMode: ThemeMode.system,
           home: controller.onboardingDone
               ? _HomeShell(controller: controller)
               : _OnboardingScreen(controller: controller),
@@ -113,11 +121,9 @@ class _OnboardingScreen extends StatelessWidget {
                     Container(
                       width: 48,
                       height: 48,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [kBrandViolet, kBrandIndigo],
-                        ),
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                       child: const Icon(
                         Icons.shield_outlined,
@@ -214,9 +220,9 @@ class _HomeShellState extends State<_HomeShell> {
     final ctrl = widget.controller;
     final mode = ctrl.egressGate.mode;
     final modeColor = switch (mode) {
-      PrivacyMode.localOnly => Colors.green,
+      PrivacyMode.localOnly => Theme.of(context).colorScheme.primary,
       PrivacyMode.search => kBrandIndigo,
-      PrivacyMode.cloudAssist => Colors.orange,
+      PrivacyMode.cloudAssist => Theme.of(context).colorScheme.primary,
     };
 
     final screens = [
@@ -234,12 +240,18 @@ class _HomeShellState extends State<_HomeShell> {
           ),
         ),
         onStartAnalysis: () {
+          ctrl.runQuickCheck();
           setState(() => _tab = 1);
-          ctrl.startAutomatedPipeline();
         },
       ),
-      PipelineScreen(
+      QuickCheckScreen(
         controller: ctrl,
+        onOpenTriage: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => ProtectionTriageScreen(
+            controller: ctrl,
+            onOpenAcademy: () { Navigator.of(context).pop(); setState(() => _tab = 3); },
+          )),
+        ),
         onOpenReport: () => setState(() => _tab = 2),
       ),
       ReportScreen(
@@ -284,7 +296,7 @@ class _HomeShellState extends State<_HomeShell> {
         ),
       ),
       bottomNavigationBar: NavigationBar(
-        backgroundColor: Colors.white,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         indicatorColor: const Color(0xFFEAE7FA),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
@@ -297,7 +309,7 @@ class _HomeShellState extends State<_HomeShell> {
           ),
           NavigationDestination(
             icon: Icon(Icons.auto_awesome_outlined),
-            label: 'Pipeline',
+            label: 'Quick check',
           ),
           NavigationDestination(
             icon: Icon(Icons.description_outlined),

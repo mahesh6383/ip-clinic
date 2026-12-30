@@ -36,11 +36,16 @@ class FakeLlmEngine implements LlmEngine {
   }
 
   @override
-  Future<LlmResponse> generate(LlmRequest request) async {
+  Future<LlmResponse> generate(LlmRequest request, {void Function(String chunk)? onChunk}) async {
     _callCount += 1;
     final sw = Stopwatch()..start();
     final override = rawOverride?.call(request, _callCount);
     final raw = override ?? jsonEncode(_buildSampleOutput(request.stageId));
+    if (onChunk != null) {
+      for (var i = 0; i < raw.length; i += 24) {
+        onChunk(raw.substring(i, (i + 24).clamp(0, raw.length)));
+      }
+    }
     sw.stop();
 
     final estTokens = (raw.length / 4).round();
@@ -65,6 +70,11 @@ class FakeLlmEngine implements LlmEngine {
 
   Map<String, dynamic> _buildSampleOutput(String stageId) {
     switch (stageId) {
+      case 'quick_assist':
+        return {
+          'summary': 'This is a short draft summary for review.',
+          'missing_info': ['State the measurable technical effect.'],
+        };
       case 'clarify':
         return {
           'restatement':

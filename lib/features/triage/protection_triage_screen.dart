@@ -285,11 +285,7 @@ class _TriageHeader extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF211B4D), Color(0xFF5848B9), Color(0xFF376B82)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: cs.primary,
       ),
       child: Row(
         children: [

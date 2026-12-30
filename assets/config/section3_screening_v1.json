@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "source": "The Patents Act, 1970, section 3 (India Code), https://www.indiacode.nic.in/handle/123456789/1392",
+  "reviewed": false,
+  "clauses": [
+    {"id":"3(a)","label":"Frivolous claims or claims contrary to natural laws","signals":["perpetual motion","free energy","without any energy input"]},
+    {"id":"3(b)","label":"Claims concerning public order, morality, health or the environment","signals":["illegal activity","harmful to public health"]},
+    {"id":"3(c)","label":"Mere discovery or abstract theory","signals":["newly discovered natural property","abstract theory"]},
+    {"id":"3(d)","label":"Certain new forms or uses of known substances","signals":["new form of known substance","new use of known substance"]},
+    {"id":"3(e)","label":"Mere admixture of known components","signals":["mixture of known substances","mere admixture"]},
+    {"id":"3(f)","label":"Mere arrangement or rearrangement of known devices","signals":["arrangement of known devices","rearrangement of known devices"]},
+    {"id":"3(h)","label":"Certain methods of agriculture or horticulture","signals":["method of agriculture","method of horticulture"]},
+    {"id":"3(i)","label":"Certain methods of medical, surgical or similar treatment","signals":["method of medical treatment","surgical treatment method"]},
+    {"id":"3(j)","label":"Plants, animals, seeds and biological processes","signals":["plant variety","animal variety","biological process"]},
+    {"id":"3(k)","label":"Mathematical or business methods, algorithms, and computer programmes per se","signals":["business method","mathematical method","algorithm","computer program"]},
+    {"id":"3(m)","label":"A scheme, rule or method for performing a mental act or playing a game","signals":["game rules","mental act","scheme for playing a game"]},
+    {"id":"3(p)","label":"Traditional knowledge and certain aggregations of known properties","signals":["traditional knowledge","traditional use"]}
+  ]
+}

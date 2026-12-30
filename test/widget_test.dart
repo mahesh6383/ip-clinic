@@ -4,15 +4,17 @@ import 'package:ip_clinic/app/app_controller.dart';
 import 'package:ip_clinic/core/egress/egress_gate.dart';
 import 'package:ip_clinic/core/storage/app_store.dart';
 import 'package:ip_clinic/main.dart';
+import 'package:ip_clinic/features/quick_check/quick_check_screen.dart';
 
 void main() {
-  testWidgets('onboarding, automated pipeline pause/resume, and tabs work', (
+  testWidgets('onboarding and immediate local quick check work', (
     tester,
   ) async {
     final store = AppStore.inMemory();
     final gate = EgressGate(initialMode: PrivacyMode.localOnly);
     final controller = AppController(store: store, egressGate: gate);
     await controller.initialize(checkDiskModel: false);
+    expect(controller.section3Config, isNotNull);
 
     await tester.pumpWidget(IpClinicApp(controller: controller));
     await tester.pumpAndSettle();
@@ -26,18 +28,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Idea'), findsOneWidget);
-    expect(find.text('Pipeline'), findsOneWidget);
+    expect(find.text('Quick check'), findsOneWidget);
     expect(find.text('Report'), findsOneWidget);
     expect(find.text('Academy'), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
 
-    // Go to Pipeline and start automated run (pauses for progressive follow-ups!)
-    await tester.tap(find.text('Pipeline'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Start analysis'));
+    // Run deterministic screening without calling the model pipeline.
+    await tester.tap(find.text('Quick check'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Continue analysis'), findsOneWidget);
+    expect(find.byType(QuickCheckScreen), findsOneWidget);
+    await tester.ensureVisible(find.text('Run quick check'));
+    await tester.tap(find.text('Run quick check'));
+    await tester.pumpAndSettle();
+    expect(controller.quickCheckResult, isNotNull);
+    await tester.scrollUntilVisible(find.text('Section 3 screening'), 300, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Section 3 screening'), findsOneWidget);
+    expect(find.text('File completeness'), findsOneWidget);
     expect(find.byIcon(Icons.shield_outlined), findsWidgets);
   });
 }

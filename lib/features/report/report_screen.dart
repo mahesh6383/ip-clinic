@@ -5,6 +5,8 @@ import '../../app/app_controller.dart';
 import '../../core/guardrails/guardrails.dart';
 import '../intake/idea_models.dart';
 import '../checklist/filing_checklist.dart';
+import '../quick_check/quick_check.dart';
+import '../triage/protection_triage.dart';
 import 'manuscript_formatter.dart';
 
 class ReportScreen extends StatefulWidget {
@@ -150,18 +152,17 @@ class _ReportScreenState extends State<ReportScreen> {
                         style: TextStyle(fontSize: 12),
                       ),
                     ),
-                    _buildOverviewCard(
-                      context,
-                      ctrl,
-                      R['clarify'],
-                      R['polish'],
-                    ),
-                    _buildLiteratureCard(context, ctrl, R['literature']),
-                    _buildPriorArtCard(context, ctrl, R['priorart']),
-                    _buildMarketCard(context, R['market']),
-                    _buildSignificanceCard(context, R['significance']),
-                    _buildRisksCard(context, ctrl.idea, R['risks']),
-                    _buildReviewCard(context, R['review']),
+                    if (ctrl.quickCheckResult != null && R.isEmpty)
+                      _buildQuickCheckReport(context, ctrl.quickCheckResult!)
+                    else ...[
+                      _stageStep(context, 1, 'Understand the idea', _buildOverviewCard(context, ctrl, R['clarify'], R['polish'])),
+                      _stageStep(context, 2, 'Read the research', _buildLiteratureCard(context, ctrl, R['literature'])),
+                      _stageStep(context, 3, 'Plan prior-art search', _buildPriorArtCard(context, ctrl, R['priorart'])),
+                      _stageStep(context, 4, 'Explore the market', _buildMarketCard(context, R['market'])),
+                      _stageStep(context, 5, 'Consider significance', _buildSignificanceCard(context, R['significance'])),
+                      _stageStep(context, 6, 'Check risks', _buildRisksCard(context, ctrl.idea, R['risks'])),
+                      _stageStep(context, 7, 'Review the evidence', _buildReviewCard(context, R['review']), isLast: true),
+                    ],
                   ],
                 ),
 
@@ -204,6 +205,48 @@ class _ReportScreenState extends State<ReportScreen> {
         ],
       ),
     );
+  }
+
+  Widget _stageStep(BuildContext context, int number, String title, Widget content, {bool isLast = false}) {
+    final cs = Theme.of(context).colorScheme;
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(width: 36, child: Column(children: [
+          Container(width: 30, height: 30, alignment: Alignment.center, decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle), child: Text('$number', style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w800))),
+          if (!isLast) Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 4), color: cs.outlineVariant)),
+        ])),
+        const SizedBox(width: 8),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))), content])),
+      ]),
+    );
+  }
+
+  Widget _buildQuickCheckReport(BuildContext context, QuickCheckResult result) {
+    final ctrl = widget.controller;
+    return Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('On-device quick check', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 4),
+      Text(ctrl.idea.workingTitle.isEmpty ? 'Untitled idea' : ctrl.idea.workingTitle, style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 12),
+      const Text('This screening organizes information for an IP expert. It is not legal advice or a novelty or patentability opinion.'),
+      const Divider(height: 24),
+      Text('File completeness · ${result.checklist.completeCount}/${result.checklist.items.length}', style: const TextStyle(fontWeight: FontWeight.w700)),
+      ...result.checklist.items.map((item) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(item.title), subtitle: Text(item.detail), trailing: Text(item.status.label))),
+      const Divider(height: 24),
+      const Text('Protection routes', style: TextStyle(fontWeight: FontWeight.w700)),
+      if (ctrl.protectionTriage == null)
+        const Text('Protection questions have not been answered yet.')
+      else ...ctrl.protectionTriageConfig!.routes.map((route) {
+        final routeResult = ctrl.protectionTriage!.results.where((entry) => entry.routeId == route.id).firstOrNull;
+        final status = routeResult?.status.label ?? 'Unclear';
+        return ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(route.name), subtitle: Text('$status · ${route.nextStep}'));
+      }),
+      const Divider(height: 24),
+      const Text('Section 3 keyword screening', style: TextStyle(fontWeight: FontWeight.w700)),
+      const Text('Unclear items need assessment. A missing keyword is not a conclusion.'),
+      ...result.section3.map((row) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('${row.clause.id} · ${row.clause.label}'), subtitle: Text(row.reason), trailing: Text(row.flag == Section3Flag.possible ? 'Possible signal' : 'Unclear'))),
+      Text(result.reviewed ? 'Reviewed content' : 'Legal content not yet expert reviewed · Source: ${result.source}', style: Theme.of(context).textTheme.bodySmall),
+    ])));
   }
 
   Widget _sectionCard(

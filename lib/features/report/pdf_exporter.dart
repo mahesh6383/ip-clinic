@@ -10,6 +10,8 @@ import '../intake/idea_models.dart';
 import '../pipeline/stage_definitions.dart';
 import '../checklist/filing_checklist.dart';
 import '../comparison/feature_comparison.dart';
+import '../quick_check/quick_check.dart';
+import '../triage/protection_triage.dart';
 
 /// Pure-Dart PDF exporter producing a structured IP Clinic report,
 /// first-draft IP manuscript skeleton, and expert intake sheet.
@@ -22,6 +24,8 @@ class PdfExporter {
     required String manuscriptMarkdown,
     required FilingChecklist filingChecklist,
     required FeatureComparison featureComparison,
+    QuickCheckResult? quickCheckResult,
+    ProtectionTriage? protectionTriage,
   }) async {
     final pdf = pw.Document();
     final patentLinks = Guardrails.buildPatentSearchLinks(patentKeywords);
@@ -82,8 +86,20 @@ class PdfExporter {
               ),
             ),
           ),
+          if (quickCheckResult != null) ...[
+            pw.SizedBox(height: 14),
+            _sectionTitle('3. On-device Quick Check'),
+            pw.Text('Generated locally from the saved idea and screening configuration ${quickCheckResult.configVersion}. ${quickCheckResult.reviewed ? '' : 'Legal content is not yet expert reviewed.'}', style: const pw.TextStyle(fontSize: 9)),
+            if (quickCheckResult.publicDisclosureWarning) pw.Text('Public disclosure: record what was shared and when; ask an IP professional promptly.', style: const pw.TextStyle(fontSize: 9)),
+            ...quickCheckResult.section3.map((entry) => pw.Text('${entry.clause.id} — ${entry.flag.name}: ${entry.reason}', style: const pw.TextStyle(fontSize: 8.5))),
+          ],
+          if (protectionTriage != null) ...[
+            pw.SizedBox(height: 10),
+            pw.Text('Protection route screening · config ${protectionTriage.configVersion}', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+            ...protectionTriage.results.map((entry) => pw.Text('${entry.routeId}: ${entry.status.label}; answers: ${entry.answerTrace.entries.map((answer) => '${answer.key}=${answer.value}').join(', ')}', style: const pw.TextStyle(fontSize: 8.5))),
+          ],
           pw.SizedBox(height: 14),
-          _sectionTitle('3. Patent Search Links (Deterministic)'),
+          _sectionTitle('4. Patent Search Links (Deterministic)'),
           ...patentLinks.entries.map(
             (e) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 3),

@@ -78,11 +78,7 @@ class _AcademyScreenState extends State<AcademyScreen> {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF6B52E6), Color(0xFF2D49D6)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: cs.primary,
           ),
           child: Row(
             children: [
@@ -825,11 +821,7 @@ class _CertificateViewState extends State<_CertificateView> {
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0D1847), Color(0xFF6B52E6)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: Theme.of(context).colorScheme.primary,
           ),
           child: Column(
             children: [

@@ -87,11 +87,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              colors: const [Color(0xFF26214D), Color(0xFF5749A8)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: Theme.of(context).colorScheme.primary,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -328,7 +324,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
           },
           icon: const Icon(Icons.arrow_forward),
           label: const Text(
-            'Continue to analysis',
+            'Run quick check',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
         ),

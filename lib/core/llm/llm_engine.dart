@@ -11,6 +11,9 @@ class LlmMetrics {
     this.tokensPerSecond = 0,
     this.backendUsed = 'unknown',
     this.isFake = false,
+    this.cpuTimeMs,
+    this.pssBeforeKb,
+    this.pssAfterKb,
   });
 
   final Duration elapsed;
@@ -20,6 +23,9 @@ class LlmMetrics {
   final double tokensPerSecond;
   final String backendUsed;
   final bool isFake;
+  final int? cpuTimeMs;
+  final int? pssBeforeKb;
+  final int? pssAfterKb;
 }
 
 class LlmRequest {
@@ -64,7 +70,10 @@ abstract interface class LlmEngine {
     LlmBackend backend = LlmBackend.auto,
   });
 
-  Future<LlmResponse> generate(LlmRequest request);
+  Future<LlmResponse> generate(
+    LlmRequest request, {
+    void Function(String chunk)? onChunk,
+  });
 
   Future<void> unload();
 }
