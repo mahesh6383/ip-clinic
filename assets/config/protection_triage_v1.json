@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "technical_solution",
+      "prompt": "Does your idea use a technical solution to solve a practical problem?",
+      "hint": "Think about a device, material, or technical process—not only a goal or rule.",
+      "source": "The Patents Act, 1970, including sections 2 and 3 (India Code).",
+      "reviewed": false
+    },
+    {
+      "id": "technical_effect",
+      "prompt": "Does that solution produce a technical effect you can describe or measure?",
+      "hint": "For example, a change in how a device or process performs. You can answer not sure.",
+      "source": "The Patents Act, 1970; official computer-related invention guidance should also be checked for the specific case.",
+      "reviewed": false
+    },
+    {
+      "id": "visual_appearance",
+      "prompt": "Does the product have a distinctive visual appearance you want to protect?",
+      "hint": "Think about its shape, pattern, or ornamentation as seen on the product.",
+      "source": "The Designs Act, 2000, including section 2(d) (India Code).",
+      "reviewed": false
+    },
+    {
+      "id": "original_expression",
+      "prompt": "Have you created original expression such as code, text, images, music, or a video?",
+      "hint": "This asks about the expression itself, not the underlying idea or method.",
+      "source": "The Copyright Act, 1957, including sections 13 and 14 (India Code).",
+      "reviewed": false
+    },
+    {
+      "id": "brand_sign",
+      "prompt": "Do you use a name, logo, or other sign to distinguish your goods or services?",
+      "hint": "A working title alone may not be used as a brand.",
+      "source": "The Trade Marks Act, 1999, including sections 2 and 9 (India Code).",
+      "reviewed": false
+    },
+    {
+      "id": "confidential_knowhow",
+      "prompt": "Is valuable know-how kept confidential with steps to limit who can access it?",
+      "hint": "Examples could include a process or formula that is not shared publicly.",
+      "source": "India Code has no standalone central Trade Secrets Act; this topic requires expert review of applicable contract, confidence, and other principles.",
+      "reviewed": false
+    },
+    {
+      "id": "public_disclosure",
+      "prompt": "Has any part of the idea already been shared publicly?",
+      "hint": "Include talks, posters, papers, demos, websites, repositories, sales, or public pitches.",
+      "source": "The Patents Act, 1970, including sections 29–34 (India Code); assess the exact facts and dates with an IP expert.",
+      "reviewed": false
+    },
+    {
+      "id": "shared_creation",
+      "prompt": "Did collaborators, your college, employer, or a funder contribute to or support the work?",
+      "hint": "This does not decide a protection route. It flags ownership and permission questions to check.",
+      "source": "The Patents Act, 1970 (including section 6), and the Copyright Act, 1957 (including section 17); agreements and facts may matter.",
+      "reviewed": false
+    }
+  ],
+  "routes": [
+    {
+      "id": "patent",
+      "name": "Patent",
+      "summary": "For a technical solution, an expert can assess whether a patent route is worth exploring.",
+      "questionIds": ["technical_solution", "technical_effect", "public_disclosure"],
+      "worthCheckingWhen": {"technical_solution": "yes", "technical_effect": "yes"},
+      "probablyNotWhen": {"technical_solution": "no"},
+      "nextStep": "Write down the technical problem, solution, and effect. Before sharing more, ask an IP expert to review disclosure dates and plan a prior-art search.",
+      "academyModuleId": "m2",
+      "academyLesson": "Is it patentable?",
+      "source": "The Patents Act, 1970, including sections 2, 3, and 29–34 (India Code).",
+      "reviewed": false
+    },
+    {
+      "id": "design",
+      "name": "Registered design",
+      "summary": "A distinct visual appearance may be worth discussing as a design route.",
+      "questionIds": ["visual_appearance", "public_disclosure"],
+      "worthCheckingWhen": {"visual_appearance": "yes"},
+      "probablyNotWhen": {"visual_appearance": "no"},
+      "nextStep": "Save dated images of the appearance and ask an IP expert to check what was disclosed and whether design registration is relevant.",
+      "academyModuleId": "m1",
+      "academyLesson": "What is IP?",
+      "source": "The Designs Act, 2000, including sections 2(d) and 4 (India Code).",
+      "reviewed": false
+    },
+    {
+      "id": "copyright",
+      "name": "Copyright",
+      "summary": "Original expression may be worth checking for copyright protection.",
+      "questionIds": ["original_expression", "shared_creation"],
+      "worthCheckingWhen": {"original_expression": "yes"},
+      "probablyNotWhen": {"original_expression": "no"},
+      "nextStep": "Keep dated copies of the work and check who created it, any assignments, and any relevant college or employment terms.",
+      "academyModuleId": "m1",
+      "academyLesson": "What is IP?",
+      "source": "The Copyright Act, 1957, including sections 13, 14, and 17 (India Code).",
+      "reviewed": false
+    },
+    {
+      "id": "trademark",
+      "name": "Trademark",
+      "summary": "A sign used to distinguish goods or services may be worth checking as a trademark.",
+      "questionIds": ["brand_sign", "shared_creation"],
+      "worthCheckingWhen": {"brand_sign": "yes"},
+      "probablyNotWhen": {"brand_sign": "no"},
+      "nextStep": "Record the sign and the goods or services it identifies. Check existing marks and ownership with an IP professional before investing in branding.",
+      "academyModuleId": "m1",
+      "academyLesson": "What is IP?",
+      "source": "The Trade Marks Act, 1999, including sections 2, 9, and 11 (India Code).",
+      "reviewed": false
+    },
+    {
+      "id": "trade_secret",
+      "name": "Trade secret / confidential know-how",
+      "summary": "Confidential know-how may be worth discussing, but this route depends on the information and how it is protected.",
+      "questionIds": ["confidential_knowhow", "public_disclosure", "shared_creation"],
+      "worthCheckingWhen": {"confidential_knowhow": "yes", "public_disclosure": "no"},
+      "probablyNotWhen": {"confidential_knowhow": "no"},
+      "nextStep": "Limit further sharing, keep a record of access, and ask an IP expert to review confidentiality terms and ownership. Do not put secret details into this app.",
+      "academyModuleId": "m4",
+      "academyLesson": "Protecting your novelty",
+      "source": "India Code has no standalone central Trade Secrets Act; this topic requires expert review of applicable contract, confidence, and other principles.",
+      "reviewed": false
+    }
+  ],
+  "disclosureWarning": {
+    "title": "Already shared publicly?",
+    "body": "Public sharing can affect options, especially for patent or design filings. Record what was shared and when, and speak with an IP professional promptly. This check cannot assess an exception or decide the effect of a disclosure.",
+    "source": "The Patents Act, 1970, including sections 29–34, and the Designs Act, 2000, including section 4 (India Code).",
+    "reviewed": false
+  },
+  "ownershipNote": {
+    "body": "If other people or an organisation contributed or supported the work, confirm authorship, inventorship, ownership, and any agreement before filing or sharing further.",
+    "source": "The Patents Act, 1970, including section 6, and the Copyright Act, 1957, including section 17 (India Code).",
+    "reviewed": false
+  }
+}

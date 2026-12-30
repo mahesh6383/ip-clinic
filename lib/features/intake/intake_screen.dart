@@ -12,10 +12,12 @@ class IntakeScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onStartAnalysis,
+    required this.onOpenProtectionTriage,
   });
 
   final AppController controller;
   final VoidCallback onStartAnalysis;
+  final VoidCallback onOpenProtectionTriage;
 
   @override
   State<IntakeScreen> createState() => _IntakeScreenState();
@@ -137,6 +139,53 @@ class _IntakeScreenState extends State<IntakeScreen> {
                 ],
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(17),
+            side: BorderSide(color: cs.primary.withValues(alpha: 0.2)),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(17),
+            onTap: widget.onOpenProtectionTriage,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: cs.primaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(Icons.route_outlined, color: cs.primary),
+                  ),
+                  const SizedBox(width: 11),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Quick protection check',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Answer 8 quick questions to explore IP routes.',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.arrow_forward_ios, size: 16, color: cs.primary),
+                ],
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 16),

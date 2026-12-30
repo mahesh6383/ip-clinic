@@ -22,6 +22,10 @@ class IdeaInput {
     this.courseworkOrFunding = '',
     this.resourcesAndSponsors = '',
     this.softwareAndDatasetLicences = '',
+    this.distinguishingFeatures = '',
+    this.ownershipNotes = '',
+    this.evidenceAndTests = '',
+    this.searchesDone = '',
     this.helpNeeded = '',
   }) : followUpAnswers = followUpAnswers ?? {};
 
@@ -41,6 +45,10 @@ class IdeaInput {
   String courseworkOrFunding;
   String resourcesAndSponsors;
   String softwareAndDatasetLicences;
+  String distinguishingFeatures;
+  String ownershipNotes;
+  String evidenceAndTests;
+  String searchesDone;
   String helpNeeded;
 
   String toPromptText() {
@@ -87,6 +95,10 @@ class IdeaInput {
         'courseworkOrFunding': courseworkOrFunding,
         'resourcesAndSponsors': resourcesAndSponsors,
         'softwareAndDatasetLicences': softwareAndDatasetLicences,
+        'distinguishingFeatures': distinguishingFeatures,
+        'ownershipNotes': ownershipNotes,
+        'evidenceAndTests': evidenceAndTests,
+        'searchesDone': searchesDone,
         'helpNeeded': helpNeeded,
       };
 
@@ -109,6 +121,11 @@ class IdeaInput {
         resourcesAndSponsors: json['resourcesAndSponsors'] as String? ?? '',
         softwareAndDatasetLicences:
             json['softwareAndDatasetLicences'] as String? ?? '',
+        distinguishingFeatures:
+            json['distinguishingFeatures'] as String? ?? '',
+        ownershipNotes: json['ownershipNotes'] as String? ?? '',
+        evidenceAndTests: json['evidenceAndTests'] as String? ?? '',
+        searchesDone: json['searchesDone'] as String? ?? '',
         helpNeeded: json['helpNeeded'] as String? ?? '',
       );
 }

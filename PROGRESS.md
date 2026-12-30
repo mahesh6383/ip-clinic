@@ -6,6 +6,10 @@
 - **GitHub repo:** `https://github.com/mahesh6383/ip-clinic` (CI builds Android arm64 release APK).
 
 ## Latest work (2026-12-30)
+- **Feature A — Protection triage:** Added an offline, eight-question Indian IP route check for patents, registered designs, copyright, trademarks, and confidential know-how. Questions, route rules, next steps, disclosure warning, and ownership note live in versioned `assets/config/protection_triage_v1.json`; every entry has a source and `reviewed: false`. The answer flow resumes from local `AppStore` state and can show multiple routes as worth checking, probably not, or unclear, with the relevant answers and Academy lesson. Added a focused violet/indigo route-check UI and kept it reachable from the Idea screen. Legal copy is visibly marked **not yet expert reviewed**. No new dependency or network call.
+- **Feature B — Filing file checklist:** Replaced the legacy readiness score with eight editable completeness items covering problem/solution, distinguishing features, disclosure dates, people, ownership context, evidence, searches, and software/data licences. Details save through the existing local idea store; rows show complete, missing, or needs attention and open a focused edit dialog. The Report Brief and PDF show file completeness and explicitly say it is not a chance of grant.
+- **Feature C — Feature comparison:** Added an offline comparison workspace for 4–8 user-confirmed idea features, optional draft suggestions from the existing local clarify result, retrieved paper titles/abstracts, and user-pasted patent number/title/link/text. The source scope is recorded as title, abstract, or full text. Local keyword matching highlights candidate passages; found/partly results require a user-confirmed quote that the core validates against source text. The table keeps “not found in text checked” distinct from “not checked” and exports confirmed rows with the report PDF.
+- **Feature A–C verification:** Flutter analysis and all **37 tests** passed; the local CI EgressGate-boundary check and `git diff --check` passed. No dependency or network call was added. GitHub Actions will run after the push.
 - Report overview now falls back to idea intake values and makes missing technical effects explicit. Market view now renders every existing model output field, with a clear empty result state.
 - Pipeline timeline now displays per-stage wall time and whether the stage retried.
 - Search mode now has a Crossref scholarly metadata adapter alongside OpenAlex. Search sends only the exact reviewed keyword string to both providers, deduplicates DOI/title matches, and stores provider provenance on each record. The pipeline no longer silently starts keyword or DOI requests; explicit search and DOI review dialogs are required.
@@ -31,8 +35,8 @@
   - Bumped `LiteRtLmEngine` `maxTokens` from `2048` → `4096`.
   - Added truncated-JSON repair in `Guardrails.extractJsonObject`.
   - Made Stages 6 (`risks`) and 7 (`review`) lean & hybrid: Qwen3 returns only the 2–4 relevant Section 3 clauses (Dart merges all 12 canonical clauses defaulting others to `"unclear"`); Dart injects a deterministic `<audit>` (regex overconfident-phrase scan, missing fields, DOI verification ratio, failed stages); added deterministic fallbacks so Stages 6 & 7 never fail blank.
-  - Added deterministic **IP Filing-Readiness Score (0–100)** card on the Report Brief tab (`Guardrails.computeFilingReadiness`).
-  - Added 4 unit tests in `test/core/guardrails_test.dart` covering JSON repair, overconfidence scan, deterministic Section 3 fallback, and readiness score.
+  - The earlier deterministic filing-readiness score card has since been replaced by the Feature B file-completeness checklist.
+  - Added unit tests in `test/core/guardrails_test.dart` covering JSON repair, overconfidence scan, and deterministic Section 3 fallback.
 - **Historical ML experiment (see `ml/VERIFICATION_RESULT.md`):**
   - Exported custom LoRA `model.litertlm` (`327.8 MiB`, `dynamic_wi4b32_afp32`, `cache_length=4096`) loaded in `11.0s` on CPU via `litert_lm.Engine`.
   - Discovered `litert_lm` `/no_think` quirk: actual JSON can appear in `resp.channels['thought']` while `resp.contents[0].text` is empty.
@@ -105,7 +109,7 @@
 - macOS and Windows release builds (deferred until Android is ready).
 
 ## Next
-1. Re-test the capped outputs on the phone and adjust caps based on response completeness, retry rate, latency, and report quality.
-2. Add constrained local editing actions for idea, intake sheet, and manuscript with preview and explicit apply.
+1. Check the new APK on the Nothing Phone (3a) Pro: triage resume and route links, checklist edits/report PDF, comparison quote confirmation and PDF table.
+2. Adjust the new UI from phone feedback and re-test capped model outputs using the user's stage-time and report-quality checks.
 3. Continue evidence and orchestration work only through approved providers and the EgressGate; do not automate PATENTSCOPE scraping.
 4. Build the Colab custom-model workflow later, after cap and prompt measurements establish the remaining model bottleneck.

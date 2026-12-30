@@ -14,8 +14,11 @@ import '../core/research/research_client.dart';
 import '../core/storage/app_store.dart';
 import '../features/intake/idea_models.dart';
 import '../features/pipeline/stage_definitions.dart';
+import '../features/checklist/filing_checklist.dart';
+import '../features/comparison/feature_comparison.dart';
 import '../features/report/manuscript_formatter.dart';
 import '../features/report/pdf_exporter.dart';
+import '../features/triage/protection_triage.dart';
 
 class AcademyLesson {
   const AcademyLesson({
@@ -129,6 +132,10 @@ class AppController extends ChangeNotifier {
   bool isSearchingPapers = false;
   String? researchStatus;
 
+  ProtectionTriageConfig? protectionTriageConfig;
+  ProtectionTriage? protectionTriage;
+  FeatureComparison featureComparison = const FeatureComparison();
+
   // Idea & automated 8-stage pipeline state
   IdeaInput idea = IdeaInput();
   Map<String, String> kindLabels = {};
@@ -172,6 +179,16 @@ class AppController extends ChangeNotifier {
       ),
     );
     retrievedPapers = store.retrievedPapers.map(PaperRecord.fromJson).toList();
+    final savedComparison = store.featureComparison;
+    featureComparison =
+        (savedComparison == null
+                ? const FeatureComparison()
+                : FeatureComparison.fromJson(savedComparison))
+            .mergePaperSources(retrievedPapers);
+    final storedTriage = store.protectionTriage;
+    protectionTriage = storedTriage == null
+        ? null
+        : ProtectionTriage.fromJson(storedTriage);
     _loadAcademyState(store.academyState);
 
     await _loadBundledConfigs();
@@ -281,6 +298,13 @@ class AppController extends ChangeNotifier {
 
   Future<void> _loadBundledConfigs() async {
     try {
+      final raw = await rootBundle.loadString(
+        'assets/config/protection_triage_v1.json',
+      );
+      protectionTriageConfig = ProtectionTriageConfig.fromText(raw);
+    } catch (_) {}
+
+    try {
       final qRaw = await rootBundle.loadString(
         'assets/config/follow_up_questions.json',
       );
@@ -384,6 +408,20 @@ class AppController extends ChangeNotifier {
   Future<void> saveIdea(IdeaInput updated) async {
     idea = updated;
     await store.setActiveIdea(idea.toJson());
+    notifyListeners();
+  }
+
+  Future<void> saveProtectionTriage(Map<String, String> answers) async {
+    final config = protectionTriageConfig;
+    if (config == null) return;
+    protectionTriage = ProtectionTriage.evaluate(config, answers);
+    await store.setProtectionTriage(protectionTriage!.toJson());
+    notifyListeners();
+  }
+
+  Future<void> saveFeatureComparison(FeatureComparison comparison) async {
+    featureComparison = comparison;
+    await store.setFeatureComparison(comparison.toJson());
     notifyListeners();
   }
 
@@ -980,6 +1018,11 @@ class AppController extends ChangeNotifier {
       retrievedPapers: retrievedPapers,
       patentKeywords: extractKeywordsForPatentLinks(),
       manuscriptMarkdown: manuscript,
+      filingChecklist: FilingChecklist.evaluate(
+        idea: idea,
+        retrievedPapers: retrievedPapers,
+      ),
+      featureComparison: featureComparison,
     );
   }
 

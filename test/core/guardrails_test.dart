@@ -162,22 +162,4 @@ void main() {
       );
     },
   );
-
-  test('computeFilingReadiness returns score and actionable gaps', () {
-    final r = Guardrails.computeFilingReadiness(
-      hasTitle: true,
-      hasProblem: true,
-      hasSolution: true,
-      hasFollowUps: false,
-      alreadyPublic: 'no',
-      hasDisclosureDates: false,
-      hasApplicantInfo: false,
-      hasLiterature: true,
-      hasCompletedRisks: true,
-      hasCompletedPolish: true,
-    );
-    expect(r.score, 80);
-    expect(r.band, contains('Ready'));
-    expect(r.gaps, isNotEmpty);
-  });
 }

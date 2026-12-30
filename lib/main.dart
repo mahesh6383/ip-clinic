@@ -4,11 +4,13 @@ import 'app/app_controller.dart';
 import 'core/egress/egress_gate.dart';
 import 'core/storage/app_store.dart';
 import 'features/academy/academy_screen.dart';
+import 'features/comparison/feature_comparison_screen.dart';
 import 'features/intake/intake_screen.dart';
 import 'features/onboarding/model_setup_panel.dart';
 import 'features/pipeline/pipeline_screen.dart';
 import 'features/report/report_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/triage/protection_triage_screen.dart';
 
 const Color kBrandViolet = Color(0xFF6B52E6);
 const Color kBrandIndigo = Color(0xFF2D49D6);
@@ -220,6 +222,17 @@ class _HomeShellState extends State<_HomeShell> {
     final screens = [
       IntakeScreen(
         controller: ctrl,
+        onOpenProtectionTriage: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ProtectionTriageScreen(
+              controller: ctrl,
+              onOpenAcademy: () {
+                Navigator.of(context).pop();
+                setState(() => _tab = 3);
+              },
+            ),
+          ),
+        ),
         onStartAnalysis: () {
           setState(() => _tab = 1);
           ctrl.startAutomatedPipeline();
@@ -229,7 +242,15 @@ class _HomeShellState extends State<_HomeShell> {
         controller: ctrl,
         onOpenReport: () => setState(() => _tab = 2),
       ),
-      ReportScreen(controller: ctrl),
+      ReportScreen(
+        controller: ctrl,
+        onOpenIdea: () => setState(() => _tab = 0),
+        onOpenComparison: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => FeatureComparisonScreen(controller: ctrl),
+          ),
+        ),
+      ),
       AcademyScreen(controller: ctrl),
       SettingsScreen(controller: ctrl),
     ];

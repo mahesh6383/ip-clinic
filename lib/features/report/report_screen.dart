@@ -4,11 +4,19 @@ import 'package:flutter/services.dart';
 import '../../app/app_controller.dart';
 import '../../core/guardrails/guardrails.dart';
 import '../intake/idea_models.dart';
+import '../checklist/filing_checklist.dart';
 import 'manuscript_formatter.dart';
 
 class ReportScreen extends StatefulWidget {
-  const ReportScreen({super.key, required this.controller});
+  const ReportScreen({
+    super.key,
+    required this.controller,
+    required this.onOpenIdea,
+    required this.onOpenComparison,
+  });
   final AppController controller;
+  final VoidCallback onOpenIdea;
+  final VoidCallback onOpenComparison;
 
   @override
   State<ReportScreen> createState() => _ReportScreenState();
@@ -142,7 +150,30 @@ class _ReportScreenState extends State<ReportScreen> {
                         style: TextStyle(fontSize: 12),
                       ),
                     ),
-                    _buildReadinessCard(context, ctrl),
+                    _buildChecklistCard(context, ctrl),
+                    Card(
+                      elevation: 0,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: cs.outlineVariant),
+                      ),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: cs.primaryContainer,
+                          child: Icon(Icons.compare_arrows, color: cs.primary),
+                        ),
+                        title: const Text(
+                          'Compare idea features',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: const Text(
+                          'Check selected source text and confirm evidence.',
+                        ),
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                        onTap: widget.onOpenComparison,
+                      ),
+                    ),
                     _buildOverviewCard(
                       context,
                       ctrl,
@@ -261,26 +292,12 @@ class _ReportScreenState extends State<ReportScreen> {
     return const [];
   }
 
-  Widget _buildReadinessCard(BuildContext context, AppController ctrl) {
-    final R = ctrl.stageResults;
-    final readiness = Guardrails.computeFilingReadiness(
-      hasTitle: ctrl.idea.workingTitle.trim().isNotEmpty,
-      hasProblem: ctrl.idea.problem.trim().isNotEmpty,
-      hasSolution: ctrl.idea.solution.trim().isNotEmpty,
-      hasFollowUps: ctrl.idea.followUpAnswers.isNotEmpty,
-      alreadyPublic: ctrl.idea.alreadyPublic,
-      hasDisclosureDates: ctrl.idea.disclosureDates.trim().isNotEmpty,
-      hasApplicantInfo: ctrl.idea.applicantAndSupervisor.trim().isNotEmpty,
-      hasLiterature:
-          ctrl.retrievedPapers.isNotEmpty ||
-          ctrl.idea.knownCloseWork.trim().isNotEmpty,
-      hasCompletedRisks: R['risks']?.status == StageStatus.done,
-      hasCompletedPolish: R['polish']?.status == StageStatus.done,
+  Widget _buildChecklistCard(BuildContext context, AppController ctrl) {
+    final checklist = FilingChecklist.evaluate(
+      idea: ctrl.idea,
+      retrievedPapers: ctrl.retrievedPapers,
     );
     final cs = Theme.of(context).colorScheme;
-    final color = readiness.score >= 80
-        ? Colors.green
-        : (readiness.score >= 55 ? Colors.orange : cs.primary);
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
@@ -294,52 +311,206 @@ class _ReportScreenState extends State<ReportScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Filing readiness: ${readiness.score}/100',
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Filing file checklist',
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 3),
+                      const Text(
+                        'Tracks information in your file. It is not a chance of grant.',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                    ],
+                  ),
                 ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
+                const SizedBox(width: 8),
+                Text(
+                  '${checklist.completeCount}/${checklist.items.length}',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w800,
                   ),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    readiness.band,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                    ),
-                  ),
+                ),
+                TextButton(
+                  onPressed: widget.onOpenIdea,
+                  child: const Text('Idea'),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 9),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
               child: LinearProgressIndicator(
-                value: readiness.score / 100.0,
-                minHeight: 7,
-                color: color,
+                value: checklist.completion,
+                minHeight: 6,
               ),
             ),
-            if (readiness.gaps.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              for (final g in readiness.gaps.take(3))
-                Text('• $g', style: const TextStyle(fontSize: 12)),
-            ],
+            const SizedBox(height: 8),
+            for (final item in checklist.items)
+              _ChecklistRow(
+                item: item,
+                onEdit: () => _editChecklistItem(context, ctrl, item),
+              ),
           ],
         ),
       ),
     );
   }
+
+  Future<void> _editChecklistItem(
+    BuildContext context,
+    AppController ctrl,
+    FilingChecklistItem item,
+  ) async {
+    final idea = ctrl.idea;
+    final field = switch (item.id) {
+      'distinguishing_features' => idea.distinguishingFeatures,
+      'inventors_collaborators' => idea.coInventorsAndCollaborators,
+      'ownership' => idea.ownershipNotes,
+      'evidence' => idea.evidenceAndTests,
+      'searches' => idea.searchesDone,
+      'licences' => idea.softwareAndDatasetLicences,
+      _ => '',
+    };
+    final controller = TextEditingController(text: field);
+    final problemController = TextEditingController(text: idea.problem);
+    final solutionController = TextEditingController(text: idea.solution);
+    final disclosureDatesController = TextEditingController(
+      text: idea.disclosureDates,
+    );
+    var disclosureStatus = idea.alreadyPublic;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Update ${item.title.toLowerCase()}'),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (item.id == 'problem_solution') ...[
+                    TextField(
+                      controller: problemController,
+                      minLines: 2,
+                      maxLines: 4,
+                      decoration: const InputDecoration(labelText: 'Problem'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: solutionController,
+                      minLines: 2,
+                      maxLines: 4,
+                      decoration: const InputDecoration(labelText: 'Solution'),
+                    ),
+                  ] else if (item.id == 'disclosures') ...[
+                    DropdownButtonFormField<String>(
+                      initialValue: disclosureStatus,
+                      decoration: const InputDecoration(
+                        labelText: 'Already public',
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'no', child: Text('No')),
+                        DropdownMenuItem(
+                          value: 'partly',
+                          child: Text('Partly'),
+                        ),
+                        DropdownMenuItem(value: 'yes', child: Text('Yes')),
+                        DropdownMenuItem(
+                          value: 'not_sure',
+                          child: Text('Not sure'),
+                        ),
+                      ],
+                      onChanged: (value) => setDialogState(
+                        () => disclosureStatus = value ?? 'not_sure',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: disclosureDatesController,
+                      minLines: 2,
+                      maxLines: 4,
+                      decoration: const InputDecoration(
+                        labelText: 'What was shared and when?',
+                      ),
+                    ),
+                  ] else
+                    TextField(
+                      controller: controller,
+                      autofocus: true,
+                      minLines: 3,
+                      maxLines: 7,
+                      decoration: InputDecoration(
+                        labelText: item.title,
+                        hintText: _checklistHint(item.id),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Save details'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final updatedField = controller.text.trim();
+    final updatedProblem = problemController.text.trim();
+    final updatedSolution = solutionController.text.trim();
+    final updatedDisclosureDates = disclosureDatesController.text.trim();
+    controller.dispose();
+    problemController.dispose();
+    solutionController.dispose();
+    disclosureDatesController.dispose();
+    if (saved != true) return;
+    if (item.id == 'problem_solution') {
+      idea.problem = updatedProblem;
+      idea.solution = updatedSolution;
+    } else if (item.id == 'distinguishing_features') {
+      idea.distinguishingFeatures = updatedField;
+    } else if (item.id == 'inventors_collaborators') {
+      idea.coInventorsAndCollaborators = updatedField;
+    } else if (item.id == 'ownership') {
+      idea.ownershipNotes = updatedField;
+    } else if (item.id == 'evidence') {
+      idea.evidenceAndTests = updatedField;
+    } else if (item.id == 'searches') {
+      idea.searchesDone = updatedField;
+    } else if (item.id == 'licences') {
+      idea.softwareAndDatasetLicences = updatedField;
+    } else if (item.id == 'disclosures') {
+      idea.alreadyPublic = disclosureStatus;
+      idea.disclosureDates = updatedDisclosureDates;
+    }
+    await ctrl.saveIdea(idea);
+    if (mounted) setState(() {});
+  }
+
+  String _checklistHint(String id) => switch (id) {
+    'distinguishing_features' => 'What differs from approaches you know?',
+    'inventors_collaborators' => 'List names/roles or confirm none.',
+    'ownership' => 'Agreements, college/employer terms, resources, funding.',
+    'evidence' => 'Tests, measurements, evidence, or state none so far.',
+    'searches' => 'Where you searched and the terms or dates used.',
+    'licences' => 'Software, datasets, licence names, or not applicable.',
+    _ => '',
+  };
 
   Widget _buildOverviewCard(
     BuildContext context,
@@ -819,6 +990,13 @@ class _ReportScreenState extends State<ReportScreen> {
       ),
       ('Technical effect', (p['technical_effect'] ?? '').toString()),
       ('What may be new (verify)', (p['what_may_be_new'] ?? '').toString()),
+      ('Distinguishing features', ctrl.idea.distinguishingFeatures),
+      ('Public disclosure dates', ctrl.idea.disclosureDates),
+      ('Inventors and collaborators', ctrl.idea.coInventorsAndCollaborators),
+      ('Ownership and funding context', ctrl.idea.ownershipNotes),
+      ('Evidence and test results', ctrl.idea.evidenceAndTests),
+      ('Searches completed', ctrl.idea.searchesDone),
+      ('Software and data licences', ctrl.idea.softwareAndDatasetLicences),
       (
         'Keywords',
         (p['keywords'] is List) ? (p['keywords'] as List).join(', ') : '',
@@ -877,6 +1055,87 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
             ),
       ],
+    );
+  }
+}
+
+class _ChecklistRow extends StatelessWidget {
+  const _ChecklistRow({required this.item, required this.onEdit});
+
+  final FilingChecklistItem item;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final (color, icon) = switch (item.status) {
+      FileItemStatus.complete => (const Color(0xFF2B796D), Icons.check_circle),
+      FileItemStatus.missing => (
+        const Color(0xFF9B4651),
+        Icons.radio_button_unchecked,
+      ),
+      FileItemStatus.needsAttention => (
+        const Color(0xFF9A6A24),
+        Icons.error_outline,
+      ),
+    };
+    return Container(
+      margin: const EdgeInsets.only(top: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.42),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 17, color: color),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.title,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      item.status.label,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.detail,
+                  style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: 'Edit ${item.title.toLowerCase()}',
+            onPressed: onEdit,
+            icon: Icon(Icons.edit_outlined, size: 17, color: cs.primary),
+          ),
+        ],
+      ),
     );
   }
 }

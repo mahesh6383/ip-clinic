@@ -92,9 +92,8 @@ class AppStore {
     await _save();
   }
 
-  List<String> get completedAcademyModules => List<String>.from(
-        _data['completedAcademyModules'] as List? ?? const [],
-      );
+  List<String> get completedAcademyModules =>
+      List<String>.from(_data['completedAcademyModules'] as List? ?? const []);
 
   Future<void> setCompletedAcademyModules(List<String> ids) async {
     _data['completedAcademyModules'] = ids;
@@ -123,11 +122,38 @@ class AppStore {
 
   List<Map<String, dynamic>> get retrievedPapers {
     final raw = _data['retrievedPapers'] as List? ?? const [];
-    return raw.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+    return raw
+        .whereType<Map>()
+        .map((m) => Map<String, dynamic>.from(m))
+        .toList();
   }
 
   Future<void> setRetrievedPapers(List<Map<String, dynamic>> papers) async {
     _data['retrievedPapers'] = papers;
+    await _save();
+  }
+
+  Map<String, dynamic>? get protectionTriage =>
+      _data['protectionTriage'] as Map<String, dynamic>?;
+
+  Future<void> setProtectionTriage(Map<String, dynamic>? triage) async {
+    if (triage == null) {
+      _data.remove('protectionTriage');
+    } else {
+      _data['protectionTriage'] = triage;
+    }
+    await _save();
+  }
+
+  Map<String, dynamic>? get featureComparison =>
+      _data['featureComparison'] as Map<String, dynamic>?;
+
+  Future<void> setFeatureComparison(Map<String, dynamic>? comparison) async {
+    if (comparison == null) {
+      _data.remove('featureComparison');
+    } else {
+      _data['featureComparison'] = comparison;
+    }
     await _save();
   }
 

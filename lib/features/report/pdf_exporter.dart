@@ -8,6 +8,8 @@ import '../../core/guardrails/guardrails.dart';
 import '../../core/research/research_client.dart';
 import '../intake/idea_models.dart';
 import '../pipeline/stage_definitions.dart';
+import '../checklist/filing_checklist.dart';
+import '../comparison/feature_comparison.dart';
 
 /// Pure-Dart PDF exporter producing a structured IP Clinic report,
 /// first-draft IP manuscript skeleton, and expert intake sheet.
@@ -18,6 +20,8 @@ class PdfExporter {
     required List<PaperRecord> retrievedPapers,
     required List<String> patentKeywords,
     required String manuscriptMarkdown,
+    required FilingChecklist filingChecklist,
+    required FeatureComparison featureComparison,
   }) async {
     final pdf = pw.Document();
     final patentLinks = Guardrails.buildPatentSearchLinks(patentKeywords);
@@ -57,18 +61,41 @@ class PdfExporter {
           _kv('Coursework / employment / funding', idea.courseworkOrFunding),
           _kv('Resources & sponsors', idea.resourcesAndSponsors),
           _kv('Software & dataset licences', idea.softwareAndDatasetLicences),
+          _kv('Distinguishing features', idea.distinguishingFeatures),
+          _kv('Ownership notes', idea.ownershipNotes),
+          _kv('Evidence and tests', idea.evidenceAndTests),
+          _kv('Searches done', idea.searchesDone),
           _kv('Help needed', idea.helpNeeded),
           pw.SizedBox(height: 14),
-          _sectionTitle('2. Patent Search Links (Deterministic)'),
+          _sectionTitle('2. Filing File Completeness'),
+          pw.Text(
+            '${filingChecklist.completeCount} of ${filingChecklist.items.length} checklist items complete. This describes the contents of the file, not a chance of grant.',
+            style: const pw.TextStyle(fontSize: 9.5),
+          ),
+          pw.SizedBox(height: 6),
+          ...filingChecklist.items.map(
+            (item) => pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 4),
+              child: pw.Text(
+                '• ${item.title} — ${item.status.label}: ${item.detail}',
+                style: const pw.TextStyle(fontSize: 9),
+              ),
+            ),
+          ),
+          pw.SizedBox(height: 14),
+          _sectionTitle('3. Patent Search Links (Deterministic)'),
           ...patentLinks.entries.map(
             (e) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 3),
-              child: pw.Text('${e.key}: ${e.value}', style: const pw.TextStyle(fontSize: 9)),
+              child: pw.Text(
+                '${e.key}: ${e.value}',
+                style: const pw.TextStyle(fontSize: 9),
+              ),
             ),
           ),
           if (retrievedPapers.isNotEmpty) ...[
             pw.SizedBox(height: 14),
-            _sectionTitle('3. Retrieved Literature (OpenAlex / Crossref)'),
+            _sectionTitle('4. Retrieved Literature (OpenAlex / Crossref)'),
             ...retrievedPapers.map(
               (p) => pw.Padding(
                 padding: const pw.EdgeInsets.only(bottom: 4),
@@ -79,14 +106,58 @@ class PdfExporter {
               ),
             ),
           ],
+          if (featureComparison.exportRows.isNotEmpty) ...[
+            pw.SizedBox(height: 14),
+            _sectionTitle('5. Feature Comparison — Text Checked'),
+            pw.Text(
+              'Keyword matches were confirmed by the user. “Not found in text checked” is not proof of novelty.',
+              style: const pw.TextStyle(fontSize: 9),
+            ),
+            pw.SizedBox(height: 6),
+            pw.Table(
+              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              columnWidths: const {
+                0: pw.FlexColumnWidth(1.25),
+                1: pw.FlexColumnWidth(1.35),
+                2: pw.FlexColumnWidth(0.55),
+                3: pw.FlexColumnWidth(1.5),
+              },
+              children: [
+                pw.TableRow(
+                  decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                  children: [
+                    _tableCell('Feature', bold: true),
+                    _tableCell('Source', bold: true),
+                    _tableCell('Scope', bold: true),
+                    _tableCell('Result / confirmed passage', bold: true),
+                  ],
+                ),
+                for (final row in featureComparison.exportRows)
+                  pw.TableRow(
+                    children: [
+                      _tableCell(row.feature),
+                      _tableCell(row.source),
+                      _tableCell(row.scope),
+                      _tableCell(
+                        row.passage.isEmpty
+                            ? row.status
+                            : '${row.status}: ${row.passage}',
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ],
           pw.SizedBox(height: 14),
-          _sectionTitle('4. First-Draft IP Manuscript (Provisional Disclosure Draft)'),
+          _sectionTitle(
+            '6. First-Draft IP Manuscript (Provisional Disclosure Draft)',
+          ),
           pw.Text(
             manuscriptMarkdown,
             style: const pw.TextStyle(fontSize: 9.5, lineSpacing: 2),
           ),
           pw.SizedBox(height: 14),
-          _sectionTitle('5. Eight-Stage Analysis Highlights'),
+          _sectionTitle('7. Eight-Stage Analysis Highlights'),
           for (final stage in kPipelineStages) ...[
             pw.SizedBox(height: 8),
             pw.Text(
@@ -114,43 +185,58 @@ class PdfExporter {
   }
 
   static pw.Widget _sectionTitle(String text) => pw.Padding(
-        padding: const pw.EdgeInsets.only(bottom: 6),
-        child: pw.Text(
-          text,
-          style: pw.TextStyle(
-            fontSize: 13,
-            fontWeight: pw.FontWeight.bold,
-            color: PdfColors.teal900,
-          ),
-        ),
-      );
+    padding: const pw.EdgeInsets.only(bottom: 6),
+    child: pw.Text(
+      text,
+      style: pw.TextStyle(
+        fontSize: 13,
+        fontWeight: pw.FontWeight.bold,
+        color: PdfColors.teal900,
+      ),
+    ),
+  );
+
+  static pw.Widget _tableCell(String text, {bool bold = false}) => pw.Padding(
+    padding: const pw.EdgeInsets.all(5),
+    child: pw.Text(
+      text,
+      style: pw.TextStyle(
+        fontSize: 7.5,
+        fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+      ),
+    ),
+  );
 
   static pw.Widget _kv(String label, String value) => pw.Padding(
-        padding: const pw.EdgeInsets.only(bottom: 3),
-        child: pw.RichText(
-          text: pw.TextSpan(
-            style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.black),
-            children: [
-              pw.TextSpan(
-                text: '$label: ',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-              ),
-              pw.TextSpan(text: value.trim().isEmpty ? '(missing)' : value.trim()),
-            ],
+    padding: const pw.EdgeInsets.only(bottom: 3),
+    child: pw.RichText(
+      text: pw.TextSpan(
+        style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.black),
+        children: [
+          pw.TextSpan(
+            text: '$label: ',
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
           ),
-        ),
-      );
+          pw.TextSpan(text: value.trim().isEmpty ? '(missing)' : value.trim()),
+        ],
+      ),
+    ),
+  );
 
   static String _summarizeStageForPdf(StageResult? res) {
     if (res == null || res.status == StageStatus.idle) return 'Not run yet.';
-    if (res.status == StageStatus.failed) return 'Failed: ${res.error ?? 'Unknown error'}';
+    if (res.status == StageStatus.failed) {
+      return 'Failed: ${res.error ?? 'Unknown error'}';
+    }
     final lines = <String>[];
     res.data.forEach((key, val) {
       if (key == 'disclaimer') return;
       if (val is String && val.trim().isNotEmpty) {
         lines.add('$key: $val');
       } else if (val is List && val.isNotEmpty) {
-        lines.add('$key: ${val.take(6).map((e) => e is Map ? e.values.join(' — ') : e.toString()).join('; ')}');
+        lines.add(
+          '$key: ${val.take(6).map((e) => e is Map ? e.values.join(' — ') : e.toString()).join('; ')}',
+        );
       }
     });
     return lines.join('\n');
